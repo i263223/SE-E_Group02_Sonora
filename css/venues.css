@@ -60,6 +60,7 @@
 .sonora-venue-card {
   display: flex;
   flex-direction: column;
+  cursor: pointer;
 }
 
 .sonora-venue-card-header {

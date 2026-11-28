@@ -3,11 +3,15 @@
  * Venues Directory Controller (pages/venues.html)
  * Populates city filter dropdown from VENUES, renders responsive 2-column venue cards,
  * performs real-time search + city filtering with empty-state reset, and opens the
- * venue details modal on "View Info" click or ?id= deep link.
+ * venue details modal on "View Info" or card click (or ?id= deep link).
  */
 
 (function () {
   "use strict";
+
+  let lastFocusedElement = null;
+  let fallbackModalBackdrop = null;
+  let fallbackEscapeHandler = null;
 
   /**
    * Resolves a root-relative asset path (e.g., "images/venues/...") for use inside /pages/.
@@ -170,10 +174,136 @@
       return "Date TBA";
     }
     return date.toLocaleDateString("en-US", {
+      weekday: "short",
       month: "short",
       day: "numeric",
       year: "numeric"
     });
+  }
+
+  /**
+   * Builds a clickable concert row linking to event-details.html?id=<concertId>.
+   */
+  function createModalConcertRow(concert, isFeaturedNext) {
+    const row = document.createElement("a");
+    row.className = "sonora-venue-modal-concert-row";
+    row.href = `event-details.html?id=${encodeURIComponent(concert.id)}`;
+
+    const info = document.createElement("div");
+    info.className = "min-w-0";
+
+    const title = document.createElement("div");
+    title.className = "fw-semibold text-truncate";
+    title.textContent = concert.title;
+
+    const meta = document.createElement("div");
+    meta.className = "small text-muted-sonora";
+    const timeLabel = concert.time || "Time TBA";
+    meta.textContent = `${formatConcertDateShort(concert.date)} · ${timeLabel}`;
+
+    info.appendChild(title);
+    info.appendChild(meta);
+
+    const actionPill = document.createElement("span");
+    actionPill.className = isFeaturedNext
+      ? "btn btn-sonora-pill btn-sonora-primary btn-sm flex-shrink-0"
+      : "sonora-tag flex-shrink-0";
+    actionPill.textContent = isFeaturedNext
+      ? "View Event"
+      : typeof concert.price === "number"
+        ? `$${concert.price.toFixed(0)}+`
+        : "View";
+
+    row.appendChild(info);
+    row.appendChild(actionPill);
+    return row;
+  }
+
+  /**
+   * Closes the fallback modal (used only when Bootstrap JS bundle is unavailable).
+   */
+  function closeFallbackModal(modalEl) {
+    if (!modalEl) {
+      return;
+    }
+    modalEl.classList.remove("show");
+    modalEl.style.display = "none";
+    modalEl.setAttribute("aria-hidden", "true");
+    modalEl.removeAttribute("aria-modal");
+    document.body.classList.remove("modal-open");
+    document.body.style.overflow = "";
+
+    if (fallbackModalBackdrop && fallbackModalBackdrop.parentNode) {
+      fallbackModalBackdrop.parentNode.removeChild(fallbackModalBackdrop);
+      fallbackModalBackdrop = null;
+    }
+
+    if (fallbackEscapeHandler) {
+      document.removeEventListener("keydown", fallbackEscapeHandler);
+      fallbackEscapeHandler = null;
+    }
+
+    if (lastFocusedElement && typeof lastFocusedElement.focus === "function") {
+      lastFocusedElement.focus();
+      lastFocusedElement = null;
+    }
+  }
+
+  /**
+   * Opens the modal using Bootstrap 5 Modal (supporting X button, backdrop click, and Escape),
+   * with a clean vanilla JS fallback if Bootstrap JS has not loaded.
+   */
+  function showVenueModalElement(modalEl) {
+    lastFocusedElement = document.activeElement;
+
+    if (typeof bootstrap !== "undefined" && bootstrap.Modal) {
+      const modalInstance = bootstrap.Modal.getOrCreateInstance(modalEl, {
+        backdrop: true,
+        keyboard: true,
+        focus: true
+      });
+      modalInstance.show();
+      return;
+    }
+
+    // Vanilla JS fallback when Bootstrap JS is unavailable
+    modalEl.style.display = "block";
+    modalEl.classList.add("show");
+    modalEl.setAttribute("aria-modal", "true");
+    modalEl.removeAttribute("aria-hidden");
+    document.body.classList.add("modal-open");
+    document.body.style.overflow = "hidden";
+
+    if (!fallbackModalBackdrop) {
+      fallbackModalBackdrop = document.createElement("div");
+      fallbackModalBackdrop.className = "modal-backdrop fade show";
+      document.body.appendChild(fallbackModalBackdrop);
+    }
+
+    if (!modalEl.dataset.fallbackWired) {
+      modalEl.dataset.fallbackWired = "true";
+
+      modalEl.addEventListener("click", (event) => {
+        if (event.target === modalEl || event.target.closest('[data-bs-dismiss="modal"]')) {
+          closeFallbackModal(modalEl);
+        }
+      });
+    }
+
+    if (fallbackEscapeHandler) {
+      document.removeEventListener("keydown", fallbackEscapeHandler);
+    }
+    fallbackEscapeHandler = (event) => {
+      if (event.key === "Escape") {
+        closeFallbackModal(modalEl);
+      }
+    };
+    document.addEventListener("keydown", fallbackEscapeHandler);
+
+    const closeBtn = modalEl.querySelector('[data-bs-dismiss="modal"]');
+    if (closeBtn) {
+      closeBtn.focus();
+    }
   }
 
   /**
@@ -191,16 +321,19 @@
     const locationEl = document.getElementById("venueModalLocation");
     const capacityEl = document.getElementById("venueModalCapacity");
     const parkingEl = document.getElementById("venueModalParking");
+    const nextConcertEl = document.getElementById("venueModalNextConcert");
+    const moreHeadingEl = document.getElementById("venueModalMoreHeading");
     const concertsListEl = document.getElementById("venueModalConcertsList");
     const eventsLinkEl = document.getElementById("venueModalEventsLink");
 
     const fullLocation = [venue.city, venue.country].filter(Boolean).join(", ");
+    const modalTitleText = venue.city ? `${venue.name}, ${venue.city}` : venue.name;
 
     if (locationTagEl) {
       locationTagEl.textContent = venue.country || "Concert Venue";
     }
     if (titleEl) {
-      titleEl.textContent = venue.name;
+      titleEl.textContent = modalTitleText;
     }
     if (imageFrameEl) {
       renderVenueImage(imageFrameEl, venue);
@@ -212,65 +345,65 @@
       capacityEl.textContent = `${formatCapacity(venue.capacity)} seats`;
     }
     if (parkingEl) {
-      parkingEl.textContent = venue.parking || "Parking and transit details available at venue box office.";
+      parkingEl.textContent =
+        venue.parking || "Parking and transit details available at venue box office.";
     }
-    if (eventsLinkEl) {
-      eventsLinkEl.href = venue.city
-        ? `events.html?search=${encodeURIComponent(venue.city)}`
-        : "events.html";
+
+    const venueIdLower = String(venue.id || "").toLowerCase();
+    const allVenueConcerts = getConcertsList()
+      .filter((concert) => String(concert.venueId || "").toLowerCase() === venueIdLower)
+      .slice()
+      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+
+    const nowMs = Date.now();
+    const upcomingConcerts = allVenueConcerts.filter((concert) => {
+      const timeMs = new Date(concert.date).getTime();
+      return Number.isNaN(timeMs) || timeMs >= nowMs;
+    });
+    const orderedShows = upcomingConcerts.length ? upcomingConcerts : allVenueConcerts;
+    const nextConcert = orderedShows[0] || null;
+    const remainingShows = orderedShows.slice(1, 4);
+
+    if (nextConcertEl) {
+      nextConcertEl.textContent = "";
+      if (nextConcert) {
+        nextConcertEl.appendChild(createModalConcertRow(nextConcert, true));
+      } else {
+        const emptyMsg = document.createElement("p");
+        emptyMsg.className = "small text-muted-sonora mb-0";
+        emptyMsg.textContent = "No upcoming concerts currently scheduled at this venue.";
+        nextConcertEl.appendChild(emptyMsg);
+      }
+    }
+
+    if (moreHeadingEl) {
+      moreHeadingEl.classList.toggle("d-none", remainingShows.length === 0);
     }
 
     if (concertsListEl) {
       concertsListEl.textContent = "";
-      const venueIdLower = String(venue.id || "").toLowerCase();
-      const upcomingShows = getConcertsList()
-        .filter((concert) => String(concert.venueId || "").toLowerCase() === venueIdLower)
-        .slice()
-        .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-
-      if (!upcomingShows.length) {
-        const emptyMsg = document.createElement("p");
-        emptyMsg.className = "small text-muted-sonora mb-0";
-        emptyMsg.textContent = "No upcoming concerts currently scheduled at this venue.";
-        concertsListEl.appendChild(emptyMsg);
-      } else {
+      if (remainingShows.length) {
         const fragment = document.createDocumentFragment();
-        upcomingShows.slice(0, 5).forEach((concert) => {
-          const row = document.createElement("a");
-          row.className = "sonora-venue-modal-concert-row";
-          row.href = `event-details.html?id=${encodeURIComponent(concert.id)}`;
-
-          const info = document.createElement("div");
-          info.className = "min-w-0";
-
-          const title = document.createElement("div");
-          title.className = "fw-semibold text-truncate";
-          title.textContent = concert.title;
-
-          const meta = document.createElement("div");
-          meta.className = "small text-muted-sonora";
-          meta.textContent = `${formatConcertDateShort(concert.date)} · ${concert.time || "Time TBA"}`;
-
-          info.appendChild(title);
-          info.appendChild(meta);
-
-          const priceTag = document.createElement("span");
-          priceTag.className = "sonora-tag flex-shrink-0";
-          priceTag.textContent =
-            typeof concert.price === "number" ? `$${concert.price.toFixed(0)}+` : "View";
-
-          row.appendChild(info);
-          row.appendChild(priceTag);
-          fragment.appendChild(row);
+        remainingShows.forEach((concert) => {
+          fragment.appendChild(createModalConcertRow(concert, false));
         });
         concertsListEl.appendChild(fragment);
       }
     }
 
-    if (typeof bootstrap !== "undefined" && bootstrap.Modal) {
-      const modalInstance = bootstrap.Modal.getOrCreateInstance(modalEl);
-      modalInstance.show();
+    if (eventsLinkEl) {
+      if (nextConcert) {
+        eventsLinkEl.href = `event-details.html?id=${encodeURIComponent(nextConcert.id)}`;
+        eventsLinkEl.textContent = "Go to Next Concert";
+      } else {
+        eventsLinkEl.href = venue.city
+          ? `events.html?search=${encodeURIComponent(venue.city)}`
+          : "events.html";
+        eventsLinkEl.textContent = "Browse All Concerts";
+      }
     }
+
+    showVenueModalElement(modalEl);
   }
 
   /**
@@ -300,7 +433,8 @@
     viewBtn.dataset.venueId = venue.id;
     viewBtn.textContent = "View Info";
     viewBtn.setAttribute("aria-label", `View info for ${venue.name}`);
-    viewBtn.addEventListener("click", () => {
+    viewBtn.addEventListener("click", (event) => {
+      event.stopPropagation();
       onViewInfo(venue);
     });
 
@@ -316,6 +450,10 @@
 
     card.appendChild(imgWrap);
     card.appendChild(body);
+
+    card.addEventListener("click", () => {
+      onViewInfo(venue);
+    });
 
     return card;
   }
@@ -369,7 +507,8 @@
       if (filtered.length === 0) {
         gridEl.classList.add("d-none");
         if (emptyQueryEl) {
-          emptyQueryEl.textContent = rawQuery || (selectedCity !== "all" ? selectedCity : "your search");
+          emptyQueryEl.textContent =
+            rawQuery || (selectedCity !== "all" ? selectedCity : "your search");
         }
         if (emptyStateEl) {
           emptyStateEl.classList.remove("d-none");

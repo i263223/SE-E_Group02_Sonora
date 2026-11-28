@@ -96,6 +96,46 @@
   }
 
   /**
+   * Builds ordered image source candidates for a venue from VENUES.image,
+   * handling both images/<file>.jpg and images/venues/<file>.jpg relative to pages/.
+   */
+  function getVenueImageCandidates(venue) {
+    const candidates = [];
+    const seen = new Set();
+
+    const addCandidate = (path) => {
+      const resolved = resolveAssetPath(path);
+      if (resolved && !seen.has(resolved)) {
+        seen.add(resolved);
+        candidates.push(resolved);
+      }
+    };
+
+    if (venue && venue.image) {
+      const cleanRaw = String(venue.image).trim().replace(/\\/g, "/").replace(/^\.\//, "");
+      const venuesSubfolderMatch = cleanRaw.match(/^images\/venues\/(.+)$/i);
+      if (venuesSubfolderMatch && venuesSubfolderMatch[1]) {
+        addCandidate(`images/${venuesSubfolderMatch[1]}`);
+      }
+      addCandidate(cleanRaw);
+    }
+
+    if (venue && venue.name) {
+      const nameSlug = String(venue.name)
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+      if (nameSlug) {
+        addCandidate(`images/${nameSlug}.jpg`);
+        addCandidate(`images/venues/${nameSlug}.jpg`);
+      }
+    }
+
+    return candidates;
+  }
+
+  /**
    * Renders a venue image inside a container with a clean monogram fallback on load failure.
    */
   function renderVenueImage(containerEl, venue) {
@@ -119,18 +159,30 @@
       containerEl.appendChild(fallback);
     };
 
-    const imageSrc = resolveAssetPath(venue.image);
-    if (!imageSrc) {
+    const candidates = getVenueImageCandidates(venue);
+    if (!candidates.length) {
       renderFallback();
       return;
     }
 
     const img = document.createElement("img");
-    img.src = imageSrc;
     img.alt = `${venue.name} in ${venue.city || "concert venue"}`;
     img.loading = "lazy";
-    img.addEventListener("error", renderFallback, { once: true });
+
+    let candidateIndex = 0;
+    const tryNextSource = () => {
+      if (candidateIndex >= candidates.length) {
+        renderFallback();
+        return;
+      }
+      const nextSrc = candidates[candidateIndex];
+      candidateIndex += 1;
+      img.src = nextSrc;
+    };
+
+    img.addEventListener("error", tryNextSource);
     containerEl.appendChild(img);
+    tryNextSource();
   }
 
   /**

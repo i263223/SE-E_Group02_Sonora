@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Artists &amp; Performers | SONORA — Live Concert Tickets</title>
+  <meta name="description" content="Explore touring artists and live performers on SONORA. Search by name, genre, or bio, filter by A-Z, and view upcoming tour dates." />
+
+  <!-- Bootstrap 5 CSS (no jQuery) -->
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+    integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+    crossorigin="anonymous"
+  />
+
+  <!-- Shared SONORA Theme Stylesheet -->
+  <link rel="stylesheet" href="../css/style.css" />
+
+  <!-- Artists Page-Specific Styles -->
+  <style>
+    .sonora-results-counter {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.4rem 0.95rem;
+      border-radius: var(--sonora-radius-pill);
+      background-color: var(--sonora-bg-surface);
+      border: 1px solid var(--sonora-border-strong);
+      color: var(--sonora-text-secondary);
+      font-size: 0.875rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .sonora-results-counter strong {
+      color: var(--sonora-text-primary);
+    }
+
+    .sonora-filter-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--sonora-text-secondary);
+    }
+
+    .sonora-genre-pills,
+    .sonora-az-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .sonora-filter-pill {
+      border-radius: var(--sonora-radius-pill);
+      padding: 0.4rem 0.95rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background-color: var(--sonora-bg-primary);
+      border: 1px solid var(--sonora-border-strong);
+      color: var(--sonora-text-secondary);
+      transition: all var(--sonora-transition);
+      cursor: pointer;
+    }
+
+    .sonora-filter-pill:hover,
+    .sonora-filter-pill:focus-visible {
+      color: var(--sonora-text-primary);
+      border-color: rgba(225, 29, 72, 0.55);
+      background-color: var(--sonora-bg-elevated);
+    }
+
+    .sonora-filter-pill.active {
+      background-color: var(--sonora-accent);
+      border-color: var(--sonora-accent);
+      color: var(--sonora-text-primary);
+      box-shadow: var(--sonora-shadow-accent);
+    }
+
+    .sonora-az-pill {
+      min-width: 2.15rem;
+      height: 2.15rem;
+      padding: 0 0.55rem;
+      border-radius: var(--sonora-radius-pill);
+      font-size: 0.8rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--sonora-bg-primary);
+      border: 1px solid var(--sonora-border);
+      color: var(--sonora-text-secondary);
+      transition: all var(--sonora-transition);
+      cursor: pointer;
+    }
+
+    .sonora-az-pill:hover,
+    .sonora-az-pill:focus-visible {
+      color: var(--sonora-text-primary);
+      border-color: rgba(225, 29, 72, 0.55);
+      background-color: var(--sonora-bg-elevated);
+    }
+
+    .sonora-az-pill.active {
+      background-color: var(--sonora-accent-soft);
+      border-color: var(--sonora-accent);
+      color: #FDA4AF;
+    }
+
+    .sonora-artist-avatar-wrap {
+      width: 112px;
+      height: 112px;
+      padding: 3px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(225, 29, 72, 0.85), rgba(255, 255, 255, 0.16));
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      transition: transform var(--sonora-transition), box-shadow var(--sonora-transition);
+    }
+
+    .sonora-card:hover .sonora-artist-avatar-wrap {
+      transform: scale(1.04);
+      box-shadow: var(--sonora-shadow-accent);
+    }
+
+    .sonora-artist-avatar {
+      width: 100%;
+      height: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      display: block;
+      background-color: var(--sonora-bg-elevated);
+    }
+
+    .sonora-artist-bio {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .sonora-concert-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--sonora-text-primary);
+      background-color: var(--sonora-bg-elevated);
+      border: 1px solid var(--sonora-border);
+      border-radius: var(--sonora-radius-pill);
+      padding: 0.3rem 0.8rem;
+    }
+
+    .sonora-empty-icon {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 1rem;
+      border-radius: var(--sonora-radius-pill);
+      background-color: var(--sonora-accent-soft);
+      border: 1px solid rgba(225, 29, 72, 0.35);
+      color: #FDA4AF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+  <!-- Sticky Top Navigation Bar -->
+  <header class="sticky-top">
+    <nav class="navbar navbar-expand-lg sonora-navbar" aria-label="Primary navigation">
+      <div class="container">
+        <!-- Left: Logo + Brand Wordmark -->
+        <a class="sonora-brand" href="../index.html">
+          <img
+            src="../images/logo.svg"
+            alt="SONORA logo"
+            class="sonora-brand-logo"
+            width="40"
+            height="40"
+          />
+          <span class="sonora-brand-text">
+            <span class="sonora-brand-title">SONORA</span>
+            <span class="sonora-brand-subtitle">LIVE CONCERT TICKETS</span>
+          </span>
+        </a>
+
+        <!-- Mobile Hamburger Toggle -->
+        <button
+          class="navbar-toggler sonora-toggler"
+          type="button"
+          data-bs-toggle="collapse"
+          data-bs-target="#sonoraNavbarNav"
+          aria-controls="sonoraNavbarNav"
+          aria-expanded="false"
+          aria-label="Toggle navigation"
+        >
+          <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <!-- Collapsible Center Links + Right Actions -->
+        <div class="collapse navbar-collapse" id="sonoraNavbarNav">
+          <!-- Center Navigation Links -->
+          <ul class="navbar-nav mx-lg-auto my-2 my-lg-0 gap-lg-1">
+            <li class="nav-item">
+              <a
+                class="nav-link"
+                href="events.html"
+                data-nav-link
+                data-nav-match="events.html,concerts.html,event-details.html"
+              >
+                Concerts
+              </a>
+            </li>
+            <li class="nav-item">
+              <a
+                class="nav-link"
+                href="artists.html"
+                data-nav-link
+                data-nav-match="artists.html,artist-details.html"
+              >
+                Artists
+              </a>
+            </li>
+            <li class="nav-item">
+              <a
+                class="nav-link"
+                href="venues.html"
+                data-nav-link
+                data-nav-match="venues.html,venue-details.html"
+              >
+                Venues
+              </a>
+            </li>
+            <li class="nav-item">
+              <a
+                class="nav-link"
+                href="my-tickets.html"
+                data-nav-link
+                data-nav-match="my-tickets.html,checkout.html"
+              >
+                <span>My Tickets</span>
+                <span class="sonora-badge-count d-none" data-sonora-ticket-badge>0</span>
+              </a>
+            </li>
+          </ul>
+
+          <!-- Right Actions: Search Button + Sign In / Sign Up -->
+          <div class="d-flex align-items-center gap-2 sonora-nav-actions">
+            <button
+              type="button"
+              class="sonora-icon-btn"
+              data-bs-toggle="collapse"
+              data-bs-target="#sonoraSearchDrawer"
+              aria-expanded="false"
+              aria-controls="sonoraSearchDrawer"
+              aria-label="Toggle quick search"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path stroke-linecap="round" d="M20 20l-3.5-3.5" />
+              </svg>
+            </button>
+
+            <div id="sonoraAuthActions" class="d-flex align-items-center gap-2">
+              <a href="signin.html" class="btn btn-sonora-pill btn-sonora-outline">Sign In</a>
+              <a href="signup.html" class="btn btn-sonora-pill btn-sonora-primary">Sign Up</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Collapsible Quick Search Bar -->
+    <div class="collapse sonora-search-drawer" id="sonoraSearchDrawer">
+      <div class="container py-3">
+        <form class="d-flex gap-2" role="search" data-sonora-search-form>
+          <label for="sonoraQuickSearchInput" class="visually-hidden">Search concerts, artists, or cities</label>
+          <input
+            id="sonoraQuickSearchInput"
+            name="search"
+            type="search"
+            class="form-control sonora-search-input"
+            placeholder="Search concerts, artists, genres, or cities..."
+            autocomplete="off"
+          />
+          <button type="submit" class="btn btn-sonora-pill btn-sonora-primary px-4">
+            Search
+          </button>
+        </form>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Artists Directory Content -->
+  <main class="py-5">
+    <div class="container">
+      <!-- Page Heading + Live Result Counter -->
+      <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
+        <div>
+          <span class="sonora-tag mb-2">Touring Roster</span>
+          <h1 class="display-6 mb-1">Artists &amp; Performers</h1>
+          <p class="text-muted-sonora mb-0">
+            Discover headliners and live collectives performing across SONORA stages.
+          </p>
+        </div>
+
+        <p id="resultsCounter" class="sonora-results-counter mb-0" aria-live="polite">
+          Showing 0 of 0 Artists
+        </p>
+      </div>
+
+      <!-- Search, Genre Pills & A-Z Filter Controls -->
+      <section class="sonora-surface p-3 p-md-4 mb-4" aria-label="Artist filters">
+        <form id="artistsFilterForm" class="row g-3 align-items-end mb-3" novalidate>
+          <div class="col-12 col-md-9 col-lg-10">
+            <label for="artistSearchInput" class="form-label sonora-filter-label mb-1">
+              Search Artists
+            </label>
+            <input
+              id="artistSearchInput"
+              type="search"
+              class="form-control sonora-input"
+              placeholder="Search by artist name, genre, or bio..."
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="col-12 col-md-3 col-lg-2">
+            <button
+              type="button"
+              id="filterResetBtn"
+              class="btn btn-sonora-pill btn-sonora-outline w-100"
+            >
+              Reset
+            </button>
+          </div>
+        </form>
+
+        <!-- Genre Filter Pills -->
+        <div class="mb-3">
+          <div class="sonora-filter-label mb-2">Genre</div>
+          <div id="genreFilterBar" class="sonora-genre-pills" role="group" aria-label="Filter artists by genre"></div>
+        </div>
+
+        <!-- A-Z Alphabet Filter Bar -->
+        <div>
+          <div class="sonora-filter-label mb-2">Browse A–Z</div>
+          <div id="alphabetFilterBar" class="sonora-az-bar" role="group" aria-label="Filter artists by starting letter"></div>
+        </div>
+      </section>
+
+      <!-- Responsive Artists Grid -->
+      <section aria-label="Artists directory">
+        <div
+          id="artistsGrid"
+          class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4"
+        ></div>
+
+        <!-- Empty State Card (shown when 0 artists match) -->
+        <div
+          id="emptyStateCard"
+          class="sonora-surface p-4 p-md-5 text-center d-none"
+          role="status"
+          aria-live="polite"
+        >
+          <div class="sonora-empty-icon" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="7" />
+              <path stroke-linecap="round" d="M20 20l-3.5-3.5" />
+            </svg>
+          </div>
+          <h2 class="h4 mb-2">No artists match your filters</h2>
+          <p class="text-muted-sonora mb-4 mx-auto" style="max-width: 30rem;">
+            Try clearing your search query, switching genres, or resetting the A–Z filter to view the full SONORA roster.
+          </p>
+          <button
+            type="button"
+            id="emptyResetBtn"
+            class="btn btn-sonora-pill btn-sonora-primary px-4"
+          >
+            Reset Filters
+          </button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Matching Dark Footer -->
+  <footer class="sonora-footer">
+    <div class="container">
+      <div class="row gy-4 align-items-center justify-content-between">
+        <div class="col-lg-5">
+          <a class="sonora-brand mb-3" href="../index.html">
+            <img
+              src="../images/logo.svg"
+              alt="SONORA logo"
+              class="sonora-brand-logo"
+              width="36"
+              height="36"
+            />
+            <span class="sonora-brand-text">
+              <span class="sonora-brand-title">SONORA</span>
+              <span class="sonora-brand-subtitle">LIVE CONCERT TICKETS</span>
+            </span>
+          </a>
+          <p class="text-muted-sonora small mb-0">
+            Your gateway to live music experiences, unforgettable tours, and instant digital concert passes.
+          </p>
+        </div>
+
+        <div class="col-lg-6 d-flex flex-column align-items-lg-end gap-3">
+          <ul class="sonora-footer-links">
+            <li><a href="about.html">About</a></li>
+            <li><a href="faq.html">FAQ</a></li>
+            <li><a href="contact.html">Contact</a></li>
+          </ul>
+
+          <!-- AI Image Disclosure Placeholder -->
+          <div class="sonora-ai-disclosure w-100 text-lg-end" role="note">
+            AI Image Disclosure Placeholder: Promotional artist, venue, and concert imagery used on this site may include AI-generated visuals created for academic prototype demonstration.
+          </div>
+        </div>
+      </div>
+
+      <hr class="sonora-footer-divider my-4" />
+
+      <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 small text-muted-sonora">
+        <span>&copy; <span data-sonora-year>2026</span> SONORA Live Concert Tickets. All rights reserved.</span>
+        <span>Built with Semantic HTML, Bootstrap 5 &amp; Vanilla JS.</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Bootstrap 5 JS Bundle (no jQuery) -->
+  <script
+    src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+    integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+    crossorigin="anonymous"
+  ></script>
+
+  <!-- Shared SONORA Data & Core Scripts -->
+  <script src="../js/data.js"></script>
+  <script src="../js/main.js"></script>
+
+  <!-- Artists Directory, Genre Pills, A-Z Bar & Live Filtering Logic -->
+  <script>
+    (function () {
+      "use strict";
+
+      function escapeHtml(value) {
+        return String(value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function getSonoraData() {
+        return window.SONORA_DATA || (typeof SONORA_DATA !== "undefined" ? SONORA_DATA : null);
+      }
+
+      function getArtistInitials(name) {
+        const words = String(name || "SN")
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean);
+        if (words.length === 0) {
+          return "SN";
+        }
+        if (words.length === 1) {
+          return words[0].slice(0, 2).toUpperCase();
+        }
+        return `${words[0].charAt(0)}${words[1].charAt(0)}`.toUpperCase();
+      }
+
+      function createArtistFallbackSvg(artistName) {
+        const initials = escapeHtml(getArtistInitials(artistName));
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+          <defs>
+            <radialGradient id="sonoraAvatarGrad" cx="35%" cy="30%" r="75%">
+              <stop offset="0%" stop-color="#E11D48" stop-opacity="0.45"/>
+              <stop offset="100%" stop-color="#18181B" stop-opacity="1"/>
+            </radialGradient>
+          </defs>
+          <rect width="240" height="240" fill="url(#sonoraAvatarGrad)"/>
+          <circle cx="120" cy="120" r="94" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="2"/>
+          <text x="120" y="136" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="56" font-weight="800" letter-spacing="2">${initials}</text>
+        </svg>`;
+
+        return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+      }
+
+      function setArtistImage(img, relativeImagePath, artistName) {
+        if (!img) {
+          return;
+        }
+        const resolvedSrc = relativeImagePath
+          ? `../${String(relativeImagePath).replace(/^\/+/, "")}`
+          : "";
+
+        img.onerror = function () {
+          this.onerror = null;
+          this.src = createArtistFallbackSvg(artistName);
+        };
+        img.src = resolvedSrc || createArtistFallbackSvg(artistName);
+      }
+
+      function buildUpcomingConcertCounts(concerts) {
+        const counts = new Map();
+        concerts.forEach((concert) => {
+          if (concert && concert.artistId) {
+            counts.set(concert.artistId, (counts.get(concert.artistId) || 0) + 1);
+          }
+        });
+        return counts;
+      }
+
+      function initArtistsPage() {
+        const dataApi = getSonoraData();
+        const allArtists =
+          dataApi && Array.isArray(dataApi.ARTISTS) ? dataApi.ARTISTS : [];
+        const allConcerts =
+          dataApi && Array.isArray(dataApi.CONCERTS) ? dataApi.CONCERTS : [];
+
+        const concertCounts = buildUpcomingConcertCounts(allConcerts);
+
+        const filterForm = document.getElementById("artistsFilterForm");
+        const searchInput = document.getElementById("artistSearchInput");
+        const genreFilterBar = document.getElementById("genreFilterBar");
+        const alphabetFilterBar = document.getElementById("alphabetFilterBar");
+        const resetBtn = document.getElementById("filterResetBtn");
+        const emptyResetBtn = document.getElementById("emptyResetBtn");
+        const resultsCounter = document.getElementById("resultsCounter");
+        const artistsGrid = document.getElementById("artistsGrid");
+        const emptyStateCard = document.getElementById("emptyStateCard");
+
+        if (
+          !searchInput ||
+          !genreFilterBar ||
+          !alphabetFilterBar ||
+          !resultsCounter ||
+          !artistsGrid ||
+          !emptyStateCard
+        ) {
+          return;
+        }
+
+        const state = {
+          search: "",
+          genre: "",
+          letter: ""
+        };
+
+        function updateCounter(shownCount, totalCount) {
+          const label = totalCount === 1 ? "Artist" : "Artists";
+          resultsCounter.innerHTML = `Showing <strong>${shownCount}</strong> of <strong>${totalCount}</strong> ${label}`;
+        }
+
+        function renderGenrePills() {
+          const genres = Array.from(
+            new Set(allArtists.map((artist) => artist.genre).filter(Boolean))
+          );
+
+          const fragment = document.createDocumentFragment();
+
+          const allBtn = document.createElement("button");
+          allBtn.type = "button";
+          allBtn.className = "sonora-filter-pill active";
+          allBtn.dataset.genre = "";
+          allBtn.textContent = "All Artists";
+          allBtn.setAttribute("aria-pressed", "true");
+          fragment.appendChild(allBtn);
+
+          genres.forEach((genre) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "sonora-filter-pill";
+            btn.dataset.genre = genre;
+            btn.textContent = genre;
+            btn.setAttribute("aria-pressed", "false");
+            fragment.appendChild(btn);
+          });
+
+          genreFilterBar.innerHTML = "";
+          genreFilterBar.appendChild(fragment);
+        }
+
+        function renderAlphabetBar() {
+          const letters = ["All"];
+          for (let code = 65; code <= 90; code += 1) {
+            letters.push(String.fromCharCode(code));
+          }
+
+          const fragment = document.createDocumentFragment();
+
+          letters.forEach((item) => {
+            const isAll = item === "All";
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = isAll ? "sonora-az-pill active px-3" : "sonora-az-pill";
+            btn.dataset.letter = isAll ? "" : item;
+            btn.textContent = item;
+            btn.setAttribute("aria-pressed", isAll ? "true" : "false");
+            fragment.appendChild(btn);
+          });
+
+          alphabetFilterBar.innerHTML = "";
+          alphabetFilterBar.appendChild(fragment);
+        }
+
+        function syncPillActiveStates() {
+          genreFilterBar.querySelectorAll("[data-genre]").forEach((btn) => {
+            const isActive = btn.dataset.genre === state.genre;
+            btn.classList.toggle("active", isActive);
+            btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+          });
+
+          alphabetFilterBar.querySelectorAll("[data-letter]").forEach((btn) => {
+            const isActive = btn.dataset.letter === state.letter;
+            btn.classList.toggle("active", isActive);
+            btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+          });
+        }
+
+        function renderArtists(artists) {
+          updateCounter(artists.length, allArtists.length);
+
+          if (artists.length === 0) {
+            artistsGrid.innerHTML = "";
+            artistsGrid.classList.add("d-none");
+            emptyStateCard.classList.remove("d-none");
+            return;
+          }
+
+          emptyStateCard.classList.add("d-none");
+          artistsGrid.classList.remove("d-none");
+
+          const fragment = document.createDocumentFragment();
+
+          artists.forEach((artist) => {
+            const upcomingCount = concertCounts.get(artist.id) || 0;
+            const concertLabel =
+              upcomingCount === 1
+                ? "1 Upcoming Concert"
+                : `${upcomingCount} Upcoming Concerts`;
+
+            const col = document.createElement("div");
+            col.className = "col";
+
+            col.innerHTML = `
+              <article class="sonora-card text-center">
+                <div class="sonora-card-body align-items-center">
+                  <div class="sonora-artist-avatar-wrap mx-auto mb-3">
+                    <img
+                      class="sonora-artist-avatar rounded-circle"
+                      alt="${escapeHtml(artist.name)} portrait"
+                      loading="lazy"
+                    />
+                  </div>
+                  <h2 class="h5 sonora-card-title mb-2">${escapeHtml(artist.name)}</h2>
+                  <div class="mb-3">
+                    <span class="sonora-tag">${escapeHtml(artist.genre)}</span>
+                  </div>
+                  <p class="sonora-card-meta sonora-artist-bio mb-3">
+                    ${escapeHtml(artist.bio)}
+                  </p>
+                  <div class="mb-3 mt-auto">
+                    <span class="sonora-concert-count">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <rect x="3" y="4" width="18" height="18" rx="2" />
+                        <path stroke-linecap="round" d="M16 2v4M8 2v4M3 10h18" />
+                      </svg>
+                      <span>${escapeHtml(concertLabel)}</span>
+                    </span>
+                  </div>
+                  <a
+                    href="artist-details.html?id=${encodeURIComponent(artist.id)}"
+                    class="btn btn-sonora-pill btn-sonora-primary w-100"
+                  >
+                    View Tour Dates
+                  </a>
+                </div>
+              </article>
+            `;
+
+            setArtistImage(
+              col.querySelector("img"),
+              artist.image,
+              artist.name
+            );
+            fragment.appendChild(col);
+          });
+
+          artistsGrid.innerHTML = "";
+          artistsGrid.appendChild(fragment);
+        }
+
+        function applyFilters() {
+          const query = state.search.trim().toLowerCase();
+
+          const filtered = allArtists.filter((artist) => {
+            if (state.genre && artist.genre !== state.genre) {
+              return false;
+            }
+
+            if (state.letter) {
+              const firstChar = String(artist.name || "")
+                .trim()
+                .charAt(0)
+                .toUpperCase();
+              if (firstChar !== state.letter) {
+                return false;
+              }
+            }
+
+            if (query) {
+              const searchable = [artist.name, artist.genre, artist.bio]
+                .join(" ")
+                .toLowerCase();
+              if (!searchable.includes(query)) {
+                return false;
+              }
+            }
+
+            return true;
+          });
+
+          syncPillActiveStates();
+          renderArtists(filtered);
+        }
+
+        function resetAllFilters() {
+          state.search = "";
+          state.genre = "";
+          state.letter = "";
+          searchInput.value = "";
+          applyFilters();
+        }
+
+        renderGenrePills();
+        renderAlphabetBar();
+
+        if (filterForm) {
+          filterForm.addEventListener("submit", (event) => {
+            event.preventDefault();
+            state.search = searchInput.value;
+            applyFilters();
+          });
+        }
+
+        searchInput.addEventListener("input", () => {
+          state.search = searchInput.value;
+          applyFilters();
+        });
+
+        genreFilterBar.addEventListener("click", (event) => {
+          const btn = event.target.closest("[data-genre]");
+          if (!btn) {
+            return;
+          }
+          state.genre = btn.dataset.genre || "";
+          applyFilters();
+        });
+
+        alphabetFilterBar.addEventListener("click", (event) => {
+          const btn = event.target.closest("[data-letter]");
+          if (!btn) {
+            return;
+          }
+          state.letter = btn.dataset.letter || "";
+          applyFilters();
+        });
+
+        if (resetBtn) {
+          resetBtn.addEventListener("click", resetAllFilters);
+        }
+
+        if (emptyResetBtn) {
+          emptyResetBtn.addEventListener("click", resetAllFilters);
+        }
+
+        applyFilters();
+      }
+
+      document.addEventListener("DOMContentLoaded", initArtistsPage);
+    })();
+  </script>
+</body>
+</html>

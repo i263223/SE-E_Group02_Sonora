@@ -438,6 +438,8 @@ a:hover {
   padding: 0.75rem 1rem;
   font-size: 0.8rem;
   color: var(--sonora-text-secondary);
+  width: fit-content;
+  margin-left: auto;
 }
 
 .sonora-footer-divider {

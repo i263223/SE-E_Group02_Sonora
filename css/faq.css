@@ -1,0 +1,300 @@
+/* ==========================================================================
+   SONORA — Live Concert Tickets
+   Page-Specific Styles for pages/faq.html
+   ========================================================================== */
+
+/* Page heading icon (the ? circle shown in the prototype) */
+.faq-page-icon {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: var(--sonora-radius-pill);
+  background-color: var(--sonora-accent-soft);
+  border: 1px solid rgba(225, 29, 72, 0.4);
+  color: #fda4af;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── Search Bar ─────────────────────────────────────────── */
+
+.faq-search-wrap {
+  position: relative;
+  max-width: 36rem;
+}
+
+.faq-search-icon {
+  position: absolute;
+  left: 1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--sonora-text-secondary);
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.faq-search-input {
+  /* indent text so it doesn't sit under the icon */
+  padding-left: 2.5rem !important;
+}
+
+/* ── Category Filter Buttons ────────────────────────────── */
+
+.faq-category-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Base state for each category pill button */
+.faq-cat-btn {
+  border-radius: var(--sonora-radius-pill);
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 0.4rem 1rem;
+  border: 1px solid var(--sonora-border-strong);
+  background-color: var(--sonora-bg-surface);
+  color: var(--sonora-text-secondary);
+  cursor: pointer;
+  transition: all var(--sonora-transition);
+  white-space: nowrap;
+}
+
+.faq-cat-btn:hover {
+  background-color: var(--sonora-bg-elevated);
+  color: var(--sonora-text-primary);
+  border-color: var(--sonora-text-secondary);
+}
+
+/* Active / selected category button */
+.faq-cat-btn.active {
+  background-color: var(--sonora-accent-soft);
+  border-color: rgba(225, 29, 72, 0.55);
+  color: #fda4af;
+  box-shadow: inset 0 0 0 1px rgba(225, 29, 72, 0.4);
+}
+
+/* Focus ring for keyboard users */
+.faq-cat-btn:focus-visible {
+  outline: 2px solid var(--sonora-accent);
+  outline-offset: 2px;
+}
+
+/* ── Accordion ──────────────────────────────────────────── */
+
+.faq-accordion {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+/* Each accordion item */
+.faq-accordion .accordion-item {
+  background-color: var(--sonora-bg-surface);
+  border: 1px solid var(--sonora-border);
+  border-radius: var(--sonora-radius-md) !important;
+  overflow: hidden;
+  transition: border-color var(--sonora-transition);
+}
+
+.faq-accordion .accordion-item:hover {
+  border-color: var(--sonora-border-strong);
+}
+
+/* When a panel is open, give it an accent border */
+.faq-accordion .accordion-item.faq-item-open {
+  border-color: rgba(225, 29, 72, 0.5);
+}
+
+/* The clickable question button */
+.faq-accordion .accordion-button {
+  background-color: transparent;
+  color: var(--sonora-text-primary);
+  font-weight: 600;
+  font-size: 0.975rem;
+  padding: 1.1rem 1.25rem;
+  border: none;
+  box-shadow: none !important;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--sonora-transition), color var(--sonora-transition);
+}
+
+.faq-accordion .accordion-button:not(.collapsed) {
+  color: #fda4af;
+  background-color: var(--sonora-accent-soft);
+}
+
+/* Replace Bootstrap's default chevron with a custom + / − icon */
+.faq-accordion .accordion-button::after {
+  display: none; /* remove Bootstrap default */
+}
+
+.faq-toggle-icon {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--sonora-radius-pill);
+  border: 1px solid var(--sonora-border-strong);
+  background-color: var(--sonora-bg-primary);
+  color: var(--sonora-text-secondary);
+  font-size: 1.1rem;
+  font-weight: 400;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* sits on the right side */
+  margin-left: auto;
+  transition: transform var(--sonora-transition), background-color var(--sonora-transition),
+              color var(--sonora-transition), border-color var(--sonora-transition);
+}
+
+/* When open, the + rotates to become × */
+.accordion-button:not(.collapsed) .faq-toggle-icon {
+  background-color: var(--sonora-accent-soft);
+  border-color: rgba(225, 29, 72, 0.5);
+  color: #fda4af;
+  transform: rotate(45deg);
+}
+
+/* Focus ring */
+.faq-accordion .accordion-button:focus-visible {
+  outline: 2px solid var(--sonora-accent);
+  outline-offset: 2px;
+}
+
+/* Category chip inside the button */
+.faq-item-category {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.15rem 0.55rem;
+  border-radius: var(--sonora-radius-pill);
+  background-color: var(--sonora-bg-primary);
+  border: 1px solid var(--sonora-border);
+  color: var(--sonora-text-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Answer body */
+.faq-accordion .accordion-body {
+  background-color: var(--sonora-bg-primary);
+  color: var(--sonora-text-secondary);
+  font-size: 0.95rem;
+  line-height: 1.7;
+  padding: 1rem 1.25rem 1.25rem;
+  border-top: 1px solid var(--sonora-border);
+}
+
+/* Highlight search matches */
+.faq-match-highlight {
+  background-color: rgba(225, 29, 72, 0.25);
+  color: var(--sonora-text-primary);
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+/* ── Empty / No-Results State ───────────────────────────── */
+
+.faq-empty {
+  margin-top: 1rem;
+}
+
+.faq-empty-icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 0.75rem;
+  border-radius: var(--sonora-radius-pill);
+  background-color: var(--sonora-accent-soft);
+  border: 1px solid rgba(225, 29, 72, 0.35);
+  color: #fda4af;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── Ask-a-question Form ────────────────────────────────── */
+
+.faq-required-mark {
+  color: #fb7185;
+}
+
+/* Validation states */
+.sonora-input.faq-invalid {
+  border-color: #fb7185;
+}
+
+.sonora-input.faq-invalid:focus {
+  border-color: #fb7185;
+  box-shadow: 0 0 0 0.2rem rgba(251, 113, 133, 0.28);
+}
+
+.sonora-input.faq-valid {
+  border-color: #34d399;
+}
+
+.sonora-input.faq-valid:focus {
+  border-color: #34d399;
+  box-shadow: 0 0 0 0.2rem rgba(52, 211, 153, 0.25);
+}
+
+/* Inline error text */
+.faq-field-error {
+  min-height: 1.25rem;
+  margin-top: 0.35rem;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: #fca5a5;
+}
+
+/* Success icon */
+.faq-success-icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto;
+  border-radius: var(--sonora-radius-pill);
+  background-color: rgba(52, 211, 153, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  color: #6ee7b7;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Contact link inside the "still need help" section */
+.faq-contact-link {
+  color: #fda4af;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.faq-contact-link:hover {
+  color: var(--sonora-accent);
+}
+
+/* ── Responsive: 360 px stacks everything ───────────────── */
+
+@media (max-width: 575.98px) {
+  .faq-category-filters {
+    gap: 0.4rem;
+  }
+
+  .faq-cat-btn {
+    font-size: 0.8rem;
+    padding: 0.35rem 0.8rem;
+  }
+
+  .faq-accordion .accordion-button {
+    font-size: 0.9rem;
+    padding: 0.9rem 1rem;
+  }
+}

@@ -1,0 +1,989 @@
+/* ==========================================================================
+   SONORA — Live Concert Tickets
+   Saved Concerts Page Stylesheet (css/saved.css)
+   Scoped to body.sonora-saved-page
+   Extends shared dark theme variables from css/style.css.
+   ========================================================================== */
+
+body.sonora-saved-page {
+  --sv-pink:         #fda4af;
+  --sv-heart-fill:   #E11D48;
+  --sv-heart-hover:  #BE123C;
+  --sv-heart-soft:   rgba(225, 29, 72, 0.14);
+  --sv-heart-border: rgba(225, 29, 72, 0.45);
+  --sv-vinyl-groove: rgba(255, 255, 255, 0.08);
+}
+
+/* ==========================================================================
+   Account Sub-Navigation Bar  (shared with my-tickets — same classes)
+   ========================================================================== */
+
+.sonora-account-subnav {
+  background-color: var(--sonora-bg-surface);
+  border-bottom: 1px solid var(--sonora-border);
+}
+
+.sonora-account-subnav .container {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.sonora-account-subnav .container::-webkit-scrollbar {
+  display: none;
+}
+
+.sonora-subnav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.82rem 1.15rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--sonora-text-secondary);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  transition: color var(--sonora-transition), border-color var(--sonora-transition);
+}
+
+.sonora-subnav-link:hover {
+  color: var(--sonora-text-primary);
+  border-bottom-color: var(--sonora-border-strong);
+}
+
+.sonora-subnav-link.is-active {
+  color: var(--sonora-text-primary);
+  border-bottom-color: var(--sonora-accent);
+}
+
+.sonora-subnav-link.is-active svg {
+  color: var(--sonora-accent);
+}
+
+.sonora-subnav-signout {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.82rem 1.15rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--sonora-text-secondary);
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--sonora-transition);
+  margin-left: auto;
+}
+
+.sonora-subnav-signout:hover,
+.sonora-subnav-signout:focus-visible {
+  color: var(--sonora-accent);
+  outline: none;
+}
+
+/* ==========================================================================
+   Page Header Section
+   ========================================================================== */
+
+.sonora-saved-header {
+  background:
+    radial-gradient(ellipse 60% 50% at 80% 50%, rgba(225, 29, 72, 0.12) 0%, transparent 70%),
+    var(--sonora-bg-primary);
+  border-bottom: 1px solid var(--sonora-border);
+  padding: 2.75rem 0 2.25rem;
+}
+
+.sonora-saved-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.32rem 0.85rem;
+  border-radius: var(--sonora-radius-pill);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sv-pink);
+  background-color: var(--sonora-accent-soft);
+  border: 1px solid rgba(225, 29, 72, 0.35);
+  margin-bottom: 0.9rem;
+}
+
+.sonora-saved-eyebrow-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--sonora-accent);
+  box-shadow: 0 0 7px rgba(225, 29, 72, 0.9);
+  flex-shrink: 0;
+}
+
+.sonora-saved-heading {
+  font-size: clamp(2rem, 4.2vw, 2.85rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--sonora-text-primary);
+  margin-bottom: 0.5rem;
+}
+
+.sonora-saved-subtitle {
+  font-size: 1.05rem;
+  color: var(--sonora-text-secondary);
+  margin-bottom: 0;
+}
+
+/* ==========================================================================
+   Filter Bar  (pills + sort dropdown)
+   ========================================================================== */
+
+.sonora-saved-filter-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.sonora-filter-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.sonora-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 1rem;
+  border-radius: var(--sonora-radius-pill);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--sonora-text-secondary);
+  background-color: var(--sonora-bg-surface);
+  border: 1px solid var(--sonora-border);
+  cursor: pointer;
+  transition:
+    background-color var(--sonora-transition),
+    color var(--sonora-transition),
+    border-color var(--sonora-transition),
+    transform var(--sonora-transition);
+}
+
+.sonora-filter-pill:hover {
+  color: var(--sonora-text-primary);
+  border-color: var(--sonora-border-strong);
+  transform: translateY(-1px);
+}
+
+.sonora-filter-pill:focus-visible {
+  outline: 2px solid var(--sonora-accent);
+  outline-offset: 2px;
+}
+
+.sonora-filter-pill.is-active {
+  background-color: var(--sonora-accent);
+  border-color: var(--sonora-accent);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(225, 29, 72, 0.35);
+}
+
+.sonora-filter-pill .pill-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Sort dropdown */
+.sonora-sort-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-left: auto;
+}
+
+.sonora-sort-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--sonora-text-secondary);
+  white-space: nowrap;
+  margin-bottom: 0;
+}
+
+.sonora-sort-select {
+  background-color: var(--sonora-bg-surface);
+  border: 1px solid var(--sonora-border);
+  color: var(--sonora-text-primary);
+  border-radius: var(--sonora-radius-sm);
+  padding: 0.45rem 2rem 0.45rem 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23A1A1AA' stroke-width='2.5'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+  background-size: 11px;
+  transition: border-color var(--sonora-transition), box-shadow var(--sonora-transition);
+}
+
+.sonora-sort-select:focus-visible,
+.sonora-sort-select:focus {
+  outline: none;
+  border-color: var(--sonora-accent);
+  box-shadow: 0 0 0 0.2rem rgba(225, 29, 72, 0.22);
+}
+
+.sonora-sort-select option {
+  background-color: var(--sonora-bg-surface);
+  color: var(--sonora-text-primary);
+}
+
+/* ==========================================================================
+   Concert Cards  (3×2 Desktop Grid)
+   ========================================================================== */
+
+.sonora-saved-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+}
+
+@media (max-width: 991.98px) {
+  .sonora-saved-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 575.98px) {
+  .sonora-saved-grid {
+    grid-template-columns: 1fr;
+    gap: 0.9rem;
+  }
+}
+
+/* Individual Concert Card */
+.sonora-concert-card {
+  background-color: var(--sonora-bg-surface);
+  border: 1px solid var(--sonora-border);
+  border-radius: var(--sonora-radius-md);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  transition:
+    transform var(--sonora-transition),
+    border-color var(--sonora-transition),
+    box-shadow var(--sonora-transition);
+  animation: sonoraCardFadeIn 0.3s ease both;
+}
+
+.sonora-concert-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(225, 29, 72, 0.5);
+  box-shadow: var(--sonora-shadow-card);
+}
+
+@keyframes sonoraCardFadeIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.sonora-concert-card:nth-child(1) { animation-delay: 0.03s; }
+.sonora-concert-card:nth-child(2) { animation-delay: 0.08s; }
+.sonora-concert-card:nth-child(3) { animation-delay: 0.13s; }
+.sonora-concert-card:nth-child(4) { animation-delay: 0.18s; }
+.sonora-concert-card:nth-child(5) { animation-delay: 0.23s; }
+.sonora-concert-card:nth-child(6) { animation-delay: 0.28s; }
+
+/* Card artwork banner with vinyl visual */
+.sonora-concert-card-banner {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--sonora-bg-elevated);
+  aspect-ratio: 16 / 9;
+  flex-shrink: 0;
+}
+
+.sonora-concert-card-banner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.45s ease;
+  display: block;
+}
+
+.sonora-concert-card:hover .sonora-concert-card-banner img {
+  transform: scale(1.06);
+}
+
+/* Vinyl badge pill */
+.sonora-vinyl-badge {
+  position: absolute;
+  top: 0.65rem;
+  left: 0.65rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: rgba(18, 18, 20, 0.85);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--sonora-radius-pill);
+  padding: 0.22rem 0.55rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sonora-text-secondary);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.sonora-vinyl-badge svg {
+  color: var(--sonora-accent);
+}
+
+/* Vinyl record groove effect */
+.sonora-vinyl-groove {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at center, transparent 40%, rgba(0, 0, 0, 0.25) 70%, rgba(0, 0, 0, 0.4) 100%);
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+/* Heart / Unsave button — floating top-right on desktop banner */
+.sonora-heart-btn {
+  position: absolute;
+  top: 0.65rem;
+  right: 0.65rem;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background-color: rgba(18, 18, 20, 0.8);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: var(--sv-heart-fill);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    background-color var(--sonora-transition),
+    transform var(--sonora-transition),
+    box-shadow var(--sonora-transition);
+  z-index: 3;
+}
+
+.sonora-heart-btn:hover,
+.sonora-heart-btn:focus-visible {
+  background-color: var(--sv-heart-fill);
+  color: #ffffff;
+  transform: scale(1.12);
+  box-shadow: 0 4px 14px rgba(225, 29, 72, 0.55);
+  outline: none;
+}
+
+.sonora-heart-btn svg {
+  transition: fill var(--sonora-transition), transform var(--sonora-transition);
+}
+
+.sonora-heart-btn.is-saved svg {
+  fill: var(--sv-heart-fill);
+}
+
+.sonora-heart-btn:hover svg,
+.sonora-heart-btn:focus-visible svg {
+  fill: #ffffff;
+}
+
+/* Card body */
+.sonora-concert-card-body {
+  padding: 1.15rem 1.25rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+}
+
+.sonora-concert-card-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--sonora-text-primary);
+  margin-bottom: 0.25rem;
+  line-height: 1.3;
+}
+
+.sonora-concert-card-artist {
+  font-size: 0.875rem;
+  color: var(--sonora-text-secondary);
+  margin-bottom: 0.75rem;
+  font-weight: 500;
+}
+
+/* Date / time meta */
+.sonora-concert-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  color: var(--sonora-text-secondary);
+  margin-bottom: 0.75rem;
+}
+
+.sonora-concert-card-meta svg {
+  color: var(--sonora-accent);
+  flex-shrink: 0;
+}
+
+/* Tags row (genre badge + city) */
+.sonora-concert-tags-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.1rem;
+}
+
+.sonora-genre-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--sonora-radius-pill);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background-color: var(--sonora-bg-elevated);
+  border: 1px solid var(--sonora-border);
+  color: var(--sonora-text-secondary);
+}
+
+.sonora-concert-city {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.78rem;
+  color: var(--sonora-text-secondary);
+}
+
+.sonora-concert-city svg {
+  color: var(--sonora-text-secondary);
+  flex-shrink: 0;
+}
+
+/* Footer: price + CTA */
+.sonora-concert-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: auto;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--sonora-border);
+}
+
+.sonora-concert-price {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.sonora-concert-price span {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--sonora-text-secondary);
+}
+
+.sonora-concert-price strong {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--sonora-text-primary);
+}
+
+/* Red "Get Tickets" action button */
+.btn-get-tickets {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 1.05rem;
+  border-radius: var(--sonora-radius-pill);
+  font-size: 0.82rem;
+  font-weight: 700;
+  background-color: var(--sonora-accent);
+  color: #ffffff;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--sonora-transition),
+    transform var(--sonora-transition),
+    box-shadow var(--sonora-transition);
+}
+
+.btn-get-tickets:hover,
+.btn-get-tickets:focus-visible {
+  background-color: var(--sonora-accent-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(225, 29, 72, 0.4);
+  color: #ffffff;
+  outline: none;
+}
+
+/* ==========================================================================
+   Mobile Prototype View  (≤ 767.98px)
+   "compact horizontal/stacked cards with vinyl thumbnail on the left,
+    details in the center, and heart icon on the right"
+   ========================================================================== */
+
+@media (max-width: 767.98px) {
+  .sonora-concert-card {
+    flex-direction: row;
+    align-items: stretch;
+    min-height: 125px;
+    position: relative;
+  }
+
+  .sonora-concert-card-banner {
+    aspect-ratio: unset;
+    width: 115px;
+    min-width: 115px;
+    flex-shrink: 0;
+    border-radius: 0;
+    position: relative;
+  }
+
+  .sonora-vinyl-badge {
+    display: none; /* Hide badge on compact mobile thumbnail */
+  }
+
+  .sonora-concert-card-body {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0.85rem 0.9rem;
+    padding-right: 3.25rem; /* Leaves dedicated breathing room for the heart icon on the right */
+    justify-content: space-between;
+  }
+
+  .sonora-concert-card-title {
+    font-size: 0.98rem;
+    margin-bottom: 0.15rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sonora-concert-card-artist {
+    font-size: 0.82rem;
+    margin-bottom: 0.35rem;
+  }
+
+  .sonora-concert-card-meta {
+    font-size: 0.76rem;
+    margin-bottom: 0.35rem;
+  }
+
+  .sonora-concert-tags-row {
+    margin-bottom: 0.5rem;
+    gap: 0.35rem;
+  }
+
+  .sonora-genre-badge {
+    font-size: 0.65rem;
+    padding: 0.15rem 0.45rem;
+  }
+
+  .sonora-concert-card-footer {
+    padding-top: 0.45rem;
+    gap: 0.5rem;
+  }
+
+  .sonora-concert-price strong {
+    font-size: 0.88rem;
+  }
+
+  .btn-get-tickets {
+    padding: 0.35rem 0.75rem;
+    font-size: 0.75rem;
+  }
+
+  /* Heart icon placed on the RIGHT side of the card */
+  .sonora-heart-btn {
+    top: 0.75rem;
+    right: 0.75rem;
+    width: 32px;
+    height: 32px;
+  }
+}
+
+@media (max-width: 480px) {
+  .sonora-concert-card-banner {
+    width: 96px;
+    min-width: 96px;
+  }
+
+  .sonora-concert-card-body {
+    padding: 0.7rem 0.75rem;
+    padding-right: 3rem;
+  }
+
+  .btn-get-tickets span.btn-label {
+    display: inline;
+  }
+}
+
+/* ==========================================================================
+   Undo Toast Banner  (Fixed bottom notification after unsaving)
+   ========================================================================== */
+
+.sonora-undo-toast {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%) translateY(0);
+  z-index: 1060;
+  background-color: var(--sonora-bg-elevated);
+  border: 1px solid var(--sonora-border-strong);
+  border-radius: var(--sonora-radius-pill);
+  padding: 0.75rem 1.35rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+  color: var(--sonora-text-primary);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+  white-space: nowrap;
+  opacity: 1;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  pointer-events: auto;
+}
+
+.sonora-undo-toast.is-hidden {
+  opacity: 0;
+  transform: translateX(-50%) translateY(16px);
+  pointer-events: none;
+}
+
+.sonora-undo-toast svg {
+  color: var(--sonora-accent);
+  flex-shrink: 0;
+}
+
+.sonora-undo-btn {
+  background: none;
+  border: none;
+  color: var(--sv-pink);
+  font-weight: 700;
+  font-size: 0.875rem;
+  cursor: pointer;
+  padding: 0 0.25rem;
+  text-decoration: underline;
+  transition: color var(--sonora-transition);
+}
+
+.sonora-undo-btn:hover,
+.sonora-undo-btn:focus-visible {
+  color: #ffffff;
+  outline: none;
+}
+
+/* ==========================================================================
+   Empty State Card
+   ========================================================================== */
+
+.sonora-empty-state {
+  background-color: var(--sonora-bg-surface);
+  border: 1.5px dashed var(--sonora-border-strong);
+  border-radius: var(--sonora-radius-lg);
+  padding: 3.5rem 2rem;
+  text-align: center;
+  max-width: 580px;
+  margin: 1.5rem auto 0;
+  animation: sonoraCardFadeIn 0.3s ease both;
+}
+
+.sonora-empty-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background-color: var(--sonora-accent-soft);
+  border: 1px solid rgba(225, 29, 72, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--sonora-accent);
+  margin-bottom: 1.25rem;
+}
+
+.sonora-empty-title {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--sonora-text-primary);
+  margin-bottom: 0.5rem;
+}
+
+.sonora-empty-desc {
+  font-size: 0.95rem;
+  color: var(--sonora-text-secondary);
+  max-width: 420px;
+  margin: 0 auto 1.75rem;
+  line-height: 1.5;
+}
+
+.sonora-empty-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* ==========================================================================
+   Modals  (Dark theme matching SONORA standards)
+   ========================================================================== */
+
+.sonora-modal .modal-content {
+  background-color: var(--sonora-bg-surface);
+  border: 1px solid var(--sonora-border-strong);
+  border-radius: var(--sonora-radius-lg);
+  color: var(--sonora-text-primary);
+  box-shadow: var(--sonora-shadow-card);
+}
+
+.sonora-modal .modal-header {
+  border-bottom: 1px solid var(--sonora-border);
+  padding: 1.25rem 1.5rem;
+}
+
+.sonora-modal .modal-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--sonora-text-primary);
+  margin-bottom: 0;
+}
+
+.sonora-modal .modal-body {
+  padding: 1.5rem;
+}
+
+.sonora-modal .modal-footer {
+  border-top: 1px solid var(--sonora-border);
+  padding: 1rem 1.5rem;
+}
+
+/* Concert preview in modal */
+.sonora-modal-concert-preview {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.85rem;
+  background-color: var(--sonora-bg-elevated);
+  border: 1px solid var(--sonora-border);
+  border-radius: var(--sonora-radius-md);
+  margin-bottom: 1.25rem;
+}
+
+.sonora-modal-thumb {
+  width: 72px;
+  height: 72px;
+  border-radius: var(--sonora-radius-sm);
+  overflow: hidden;
+  flex-shrink: 0;
+  background-color: var(--sonora-bg-primary);
+}
+
+.sonora-modal-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.sonora-modal-concert-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--sonora-text-primary);
+  line-height: 1.2;
+}
+
+.sonora-modal-concert-artist {
+  font-size: 0.85rem;
+  color: var(--sonora-text-secondary);
+}
+
+.sonora-modal-concert-meta {
+  font-size: 0.78rem;
+  color: var(--sv-pink);
+}
+
+/* Tier options (radio group) */
+.sonora-tier-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-bottom: 1.25rem;
+}
+
+.sonora-tier-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 1.1rem;
+  background-color: var(--sonora-bg-elevated);
+  border: 1.5px solid var(--sonora-border);
+  border-radius: var(--sonora-radius-md);
+  cursor: pointer;
+  transition: border-color var(--sonora-transition), background-color var(--sonora-transition);
+}
+
+.sonora-tier-option:hover {
+  border-color: var(--sonora-border-strong);
+}
+
+.sonora-tier-option.is-selected {
+  border-color: var(--sonora-accent);
+  background-color: rgba(225, 29, 72, 0.08);
+}
+
+.sonora-tier-option input[type="radio"] {
+  margin-right: 0.75rem;
+  accent-color: var(--sonora-accent);
+}
+
+.sonora-tier-name {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--sonora-text-primary);
+  flex: 1;
+}
+
+.sonora-tier-price {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--sv-pink);
+}
+
+/* Quantity stepper */
+.sonora-qty-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--sonora-border);
+  border-bottom: 1px solid var(--sonora-border);
+  margin-bottom: 1.25rem;
+}
+
+.sonora-qty-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--sonora-text-primary);
+}
+
+.sonora-qty-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sonora-qty-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--sonora-border);
+  background-color: var(--sonora-bg-elevated);
+  color: var(--sonora-text-primary);
+  font-size: 1.1rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color var(--sonora-transition), border-color var(--sonora-transition);
+}
+
+.sonora-qty-btn:hover,
+.sonora-qty-btn:focus-visible {
+  background-color: var(--sonora-accent);
+  border-color: var(--sonora-accent);
+  color: #ffffff;
+  outline: none;
+}
+
+.sonora-qty-display {
+  font-size: 1rem;
+  font-weight: 700;
+  min-width: 28px;
+  text-align: center;
+  color: var(--sonora-text-primary);
+}
+
+/* Order Total */
+.sonora-modal-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 1rem;
+  background-color: var(--sonora-bg-elevated);
+  border-radius: var(--sonora-radius-md);
+  border: 1px solid var(--sonora-border);
+}
+
+.sonora-modal-total-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--sonora-text-secondary);
+}
+
+.sonora-modal-total-price {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.sonora-partner-link {
+  color: var(--sv-pink);
+  text-decoration: underline;
+  transition: color var(--sonora-transition);
+}
+
+.sonora-partner-link:hover {
+  color: #ffffff;
+}
+
+.sonora-section-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sonora-text-secondary);
+}
+
+/* ==========================================================================
+   Reduced Motion
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .sonora-concert-card,
+  .sonora-heart-btn,
+  .btn-get-tickets,
+  .sonora-undo-toast {
+    animation: none;
+    transition: none;
+  }
+}

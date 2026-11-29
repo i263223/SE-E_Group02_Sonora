@@ -1,0 +1,219 @@
+/* ==========================================================================
+   SONORA — Live Concert Tickets
+   Venues Directory Page Stylesheet (pages/venues.html)
+   Scoped layout & components built on shared --sonora-* theme tokens.
+   ========================================================================== */
+
+/* Filter Bar (Search on left, City dropdown on right) */
+.sonora-venues-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  margin-bottom: 2rem;
+  background-color: var(--sonora-bg-surface);
+  border: 1px solid var(--sonora-border);
+  border-radius: var(--sonora-radius-lg);
+}
+
+.sonora-venues-search-wrap {
+  position: relative;
+  flex: 1 1 320px;
+  max-width: 480px;
+}
+
+.sonora-venues-search-icon {
+  position: absolute;
+  left: 1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--sonora-text-secondary);
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.sonora-venues-search-input {
+  padding: 0.65rem 1rem 0.65rem 2.75rem;
+  border-radius: var(--sonora-radius-pill);
+}
+
+.sonora-venues-city-wrap {
+  flex: 0 0 auto;
+  min-width: 210px;
+}
+
+.sonora-venues-city-select {
+  padding: 0.65rem 2.25rem 0.65rem 1rem;
+  border-radius: var(--sonora-radius-pill);
+  cursor: pointer;
+}
+
+/* Responsive 2-Column Venue Grid (1 column on mobile) */
+.sonora-venues-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+.sonora-venue-card {
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+}
+
+.sonora-venue-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.sonora-venue-card-header .sonora-card-title {
+  margin-bottom: 0;
+}
+
+.sonora-venue-view-btn {
+  flex-shrink: 0;
+  padding: 0.35rem 0.9rem;
+  font-size: 0.8rem;
+}
+
+.sonora-venue-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  font-size: 0.875rem;
+  color: var(--sonora-text-secondary);
+}
+
+.sonora-venue-image-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: 100%;
+  height: 100%;
+  padding: 1.5rem;
+  text-align: center;
+  color: var(--sonora-text-secondary);
+  background: radial-gradient(circle at 30% 25%, rgba(225, 29, 72, 0.2), var(--sonora-bg-elevated) 72%);
+}
+
+.sonora-venue-image-initials {
+  font-size: 2.25rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--sonora-text-primary);
+  line-height: 1;
+}
+
+/* Empty State Container */
+.sonora-venues-empty {
+  max-width: 560px;
+  margin: 2rem auto 0;
+}
+
+.sonora-reset-btn {
+  padding: 0.7rem 1.75rem;
+  font-size: 0.95rem;
+}
+
+/* Venue Details Modal (matches dark theme tokens) */
+.sonora-modal-content {
+  background-color: var(--sonora-bg-surface);
+  border: 1px solid var(--sonora-border-strong);
+  border-radius: var(--sonora-radius-lg);
+  color: var(--sonora-text-primary);
+  box-shadow: var(--sonora-shadow-card);
+}
+
+.sonora-modal-header {
+  border-bottom: 1px solid var(--sonora-border);
+  padding: 1.25rem 1.5rem;
+}
+
+.sonora-modal-body {
+  padding: 1.5rem;
+}
+
+.sonora-modal-footer {
+  border-top: 1px solid var(--sonora-border);
+  padding: 1rem 1.5rem;
+}
+
+.sonora-venue-modal-image {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--sonora-radius-md);
+  border: 1px solid var(--sonora-border-strong);
+  background-color: var(--sonora-bg-elevated);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sonora-venue-modal-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.sonora-venue-modal-details {
+  background-color: var(--sonora-bg-primary);
+  border: 1px solid var(--sonora-border);
+  border-radius: var(--sonora-radius-md);
+  padding: 1rem 1.15rem;
+}
+
+.sonora-venue-modal-concerts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.sonora-venue-modal-concert-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background-color: var(--sonora-bg-primary);
+  border: 1px solid var(--sonora-border);
+  border-radius: var(--sonora-radius-sm);
+  color: var(--sonora-text-primary);
+  text-decoration: none;
+  transition: border-color var(--sonora-transition), background-color var(--sonora-transition);
+}
+
+.sonora-venue-modal-concert-row:hover,
+.sonora-venue-modal-concert-row:focus-visible {
+  color: var(--sonora-text-primary);
+  background-color: var(--sonora-bg-elevated);
+  border-color: rgba(225, 29, 72, 0.55);
+}
+
+/* Mobile Responsiveness */
+@media (max-width: 767.98px) {
+  .sonora-venues-filter-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sonora-venues-search-wrap,
+  .sonora-venues-city-wrap {
+    max-width: 100%;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .sonora-venues-grid {
+    grid-template-columns: 1fr;
+  }
+}

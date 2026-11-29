@@ -32,7 +32,6 @@
     concertAvailabilityTag: document.getElementById("concertAvailabilityTag"),
     concertMeta: document.getElementById("concertMeta"),
     concertDetailsLink: document.getElementById("concertDetailsLink"),
-    concertSelector: document.getElementById("concertSelector"),
     vipPriceLabel: document.getElementById("vipPriceLabel"),
     regularPriceLabel: document.getElementById("regularPriceLabel"),
     gaPriceLabel: document.getElementById("gaPriceLabel"),
@@ -340,35 +339,145 @@
     renderSummary();
   }
 
-  function loadConcert(concertId) {
-    const matched = SONORA_DATA.getConcertById(concertId) || SONORA_DATA.CONCERTS[0];
-    state.concert = matched;
+  function findConcertByIdOrQuery(query) {
+    if (query === null || query === undefined || query === "") {
+      return null;
+    }
+    const concerts = (typeof SONORA_DATA !== "undefined" && Array.isArray(SONORA_DATA.CONCERTS))
+      ? SONORA_DATA.CONCERTS
+      : [];
+    if (!concerts.length) {
+      return null;
+    }
+
+    const str = String(query).trim();
+
+    // 1. Direct match by id
+    let match = concerts.find((c) => c.id === str);
+    if (match) return match;
+
+    // 2. Case-insensitive id match
+    match = concerts.find((c) => c.id.toLowerCase() === str.toLowerCase());
+    if (match) return match;
+
+    // 3. Match prefixed with "con-" (e.g. query "101" -> "con-101")
+    match = concerts.find((c) => c.id.toLowerCase() === `con-${str}`.toLowerCase());
+    if (match) return match;
+
+    // 4. Match numeric digits stripped (e.g. query "101" -> "con-101")
+    const numericOnly = str.replace(/\D/g, "");
+    if (numericOnly) {
+      match = concerts.find((c) => c.id.replace(/\D/g, "") === numericOnly);
+      if (match) return match;
+    }
+
+    // 5. 1-based index (e.g. id=1 -> first concert, id=2 -> second concert)
+    const num = parseInt(str, 10);
+    if (!isNaN(num) && num >= 1 && num <= concerts.length) {
+      return concerts[num - 1];
+    }
+
+    // 6. Match by title (case-insensitive)
+    match = concerts.find((c) => c.title.toLowerCase() === str.toLowerCase());
+    if (match) return match;
+
+    return null;
+  }
+
+  function getEventFromUrl() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const requestedId =
+        params.get("id") ||
+        params.get("concert") ||
+        params.get("eventId") ||
+        params.get("concertId");
+      if (requestedId) {
+        return findConcertByIdOrQuery(requestedId);
+      }
+    } catch (error) {
+      // Ignore URL parsing errors
+    }
+    return null;
+  }
+
+  function getEventFromStorage() {
+    const candidateKeys = [
+      "sonora_selected_event",
+      "sonora_selected_concert",
+      "selectedEvent",
+      "selectedConcert",
+      "sonora_event",
+      "sonora_concert",
+      "currentEvent",
+      "currentConcert",
+      "eventId",
+      "concertId",
+      "event",
+      "concert"
+    ];
+
+    for (const key of candidateKeys) {
+      try {
+        const raw = window.localStorage.getItem(key);
+        if (!raw) continue;
+
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed !== null && parsed !== undefined) {
+            if (typeof parsed === "object") {
+              const id = parsed.id || parsed.concertId || parsed.eventId;
+              if (id) {
+                const matched = findConcertByIdOrQuery(id);
+                if (matched) return matched;
+              }
+              if (parsed.id && parsed.title && parsed.date) {
+                const matched = findConcertByIdOrQuery(parsed.id);
+                return matched || parsed;
+              }
+            } else if (typeof parsed === "string" || typeof parsed === "number") {
+              const matched = findConcertByIdOrQuery(parsed);
+              if (matched) return matched;
+            }
+          }
+        } catch (jsonErr) {
+          const matched = findConcertByIdOrQuery(raw.trim());
+          if (matched) return matched;
+        }
+      } catch (storageErr) {
+        // Ignore localStorage read errors
+      }
+    }
+    return null;
+  }
+
+  function resolveInitialConcert() {
+    const fromUrl = getEventFromUrl();
+    if (fromUrl) {
+      return fromUrl;
+    }
+
+    const fromStorage = getEventFromStorage();
+    if (fromStorage) {
+      return fromStorage;
+    }
+
+    return (typeof SONORA_DATA !== "undefined" && Array.isArray(SONORA_DATA.CONCERTS) && SONORA_DATA.CONCERTS[0]) || null;
+  }
+
+  function loadConcert(concert) {
+    if (!concert) return;
+
+    state.concert = concert;
     state.selectedSeats.clear();
     state.gaQuantity = 0;
 
     renderConcertHeader();
-    const prices = getTierPrices(matched.price);
+    const prices = getTierPrices(concert.price);
     renderSeatSection(elements.vipSeatRows, VIP_ROWS, "VIP", prices.vip, true);
     renderSeatSection(elements.regularSeatRows, REGULAR_ROWS, "Regular", prices.regular, false);
     showAlert("", false);
     renderSummary();
-  }
-
-  function populateConcertSelector(initialId) {
-    SONORA_DATA.CONCERTS.forEach((concert) => {
-      const artist = SONORA_DATA.getArtistById(concert.artistId);
-      const option = document.createElement("option");
-      option.value = concert.id;
-      option.textContent = `${concert.title} — ${artist ? artist.name : concert.city} (${concert.city})`;
-      if (concert.id === initialId) {
-        option.selected = true;
-      }
-      elements.concertSelector.appendChild(option);
-    });
-
-    elements.concertSelector.addEventListener("change", (event) => {
-      loadConcert(event.target.value);
-    });
   }
 
   function initSeatsPage() {
@@ -376,12 +485,8 @@
       return;
     }
 
-    const params = new URLSearchParams(window.location.search);
-    const requestedId = params.get("id") || params.get("concert") || SONORA_DATA.CONCERTS[0].id;
-    const initialConcert = SONORA_DATA.getConcertById(requestedId) || SONORA_DATA.CONCERTS[0];
-
-    populateConcertSelector(initialConcert.id);
-    loadConcert(initialConcert.id);
+    const initialConcert = resolveInitialConcert();
+    loadConcert(initialConcert);
 
     elements.gaDecreaseBtn.addEventListener("click", () => updateGaQuantity(-1));
     elements.gaIncreaseBtn.addEventListener("click", () => updateGaQuantity(1));

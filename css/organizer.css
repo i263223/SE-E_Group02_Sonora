@@ -1,0 +1,1098 @@
+/* =========================================================
+   Sonora - Organizer Pages Stylesheet (css/organizer.css)
+   Uses shared dark theme variables from css/style.css.
+   Scoped to:
+     - body.sonora-host-page (pages/host.html)
+     - body.sonora-create-event-page (pages/create-event.html)
+     - body.sonora-dashboard-page (pages/organizer-dashboard.html)
+   ========================================================= */
+
+/* =========================================================
+   1. Host Page — Shared SONORA Dark Theme & Layout
+   Scoped to pages/host.html via body.sonora-host-page
+   ========================================================= */
+
+body.sonora-host-page {
+  background-color: var(--sonora-bg-primary);
+  color: var(--sonora-text-primary);
+  font-family: var(--sonora-font-sans);
+  line-height: 1.6;
+}
+
+/* --- Hero Section --- */
+.sonora-host-page .hero-section {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(225, 29, 72, 0.18), transparent 65%),
+    var(--sonora-bg-surface);
+  border-bottom: 1px solid var(--sonora-border);
+  padding: 4rem 0;
+  text-align: center;
+}
+
+.sonora-host-page .hero-content {
+  max-width: 760px;
+}
+
+.sonora-host-page .hero-title {
+  font-size: clamp(1.85rem, 3.6vw, 2.75rem);
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: var(--sonora-text-primary);
+  margin-bottom: 0.75rem;
+}
+
+.sonora-host-page .hero-subtitle {
+  font-size: 1.125rem;
+  color: var(--sonora-text-secondary);
+  margin-bottom: 1.75rem;
+}
+
+.sonora-host-page .hero-cta {
+  padding: 0.75rem 1.75rem;
+  font-size: 1rem;
+}
+
+/* --- Middle 3-Column Feature & Payout Calculator Row --- */
+.sonora-host-page .features-section {
+  padding: 3.25rem 0;
+}
+
+.sonora-host-page .features-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.45fr 1fr;
+  gap: 1.5rem;
+  align-items: stretch;
+}
+
+.sonora-host-page .feature-card,
+.sonora-host-page .calculator-card {
+  background-color: var(--sonora-bg-surface);
+  border: 1px solid var(--sonora-border);
+  border-radius: var(--sonora-radius-md);
+  padding: 1.75rem 1.35rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  box-shadow: var(--sonora-shadow-card);
+  transition: border-color var(--sonora-transition), transform var(--sonora-transition);
+}
+
+.sonora-host-page .feature-card:hover {
+  border-color: var(--sonora-border-strong);
+  transform: translateY(-2px);
+}
+
+.sonora-host-page .calculator-card {
+  border: 1.5px solid rgba(225, 29, 72, 0.55);
+  background:
+    linear-gradient(180deg, rgba(225, 29, 72, 0.08) 0%, var(--sonora-bg-surface) 38%);
+  justify-content: space-between;
+}
+
+.sonora-host-page .feature-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--sonora-text-primary);
+  margin-bottom: 1.25rem;
+}
+
+.sonora-host-page .graphic-box {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 0.35rem 0;
+}
+
+/* Calculator Form Inputs */
+.sonora-host-page .calculator-form {
+  width: 100%;
+  max-width: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  margin-bottom: 1.25rem;
+}
+
+.sonora-host-page .form-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.sonora-host-page .form-label {
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--sonora-text-primary);
+  text-align: left;
+  white-space: nowrap;
+  margin-bottom: 0;
+}
+
+.sonora-host-page .form-input {
+  width: 165px;
+  padding: 0.55rem 0.75rem;
+  font-size: 1rem;
+  font-family: inherit;
+  background-color: var(--sonora-bg-primary);
+  border: 1px solid var(--sonora-border-strong);
+  border-radius: var(--sonora-radius-sm);
+  text-align: right;
+  color: var(--sonora-text-primary);
+  color-scheme: dark;
+}
+
+.sonora-host-page .form-input:focus {
+  background-color: var(--sonora-bg-primary);
+  color: var(--sonora-text-primary);
+  border-color: var(--sonora-accent);
+  box-shadow: 0 0 0 0.2rem rgba(225, 29, 72, 0.25);
+  outline: none;
+}
+
+/* Live Output Summary Line */
+.sonora-host-page .calculator-output {
+  width: 100%;
+  padding: 0.85rem 0.9rem;
+  margin-bottom: 0;
+  background-color: var(--sonora-bg-elevated);
+  border: 1px solid var(--sonora-border-strong);
+  border-radius: var(--sonora-radius-sm);
+  font-size: 0.9rem;
+  color: var(--sonora-text-secondary);
+  line-height: 1.65;
+}
+
+.sonora-host-page .calculator-output strong {
+  color: var(--sonora-text-primary);
+  font-weight: 700;
+}
+
+.sonora-host-page #net-value {
+  color: #4ade80;
+}
+
+/* --- Organizer FAQ Accordion --- */
+.sonora-host-page .faq-section {
+  padding: 1rem 0 4rem;
+}
+
+.sonora-host-page .faq-container {
+  max-width: 780px;
+}
+
+.sonora-host-page .faq-heading {
+  text-align: center;
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--sonora-text-primary);
+  margin-bottom: 1.5rem;
+}
+
+.sonora-host-page .faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.sonora-host-page .faq-item {
+  background-color: var(--sonora-bg-surface);
+  border: 1px solid var(--sonora-border);
+  border-radius: var(--sonora-radius-md);
+  overflow: hidden;
+  transition: border-color var(--sonora-transition);
+}
+
+.sonora-host-page .faq-item:hover {
+  border-color: var(--sonora-border-strong);
+}
+
+.sonora-host-page .faq-question {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.05rem 1.25rem;
+  background: transparent;
+  border: none;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--sonora-text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--sonora-transition);
+}
+
+.sonora-host-page .faq-question:hover,
+.sonora-host-page .faq-question[aria-expanded="true"] {
+  background-color: var(--sonora-bg-elevated);
+}
+
+.sonora-host-page .faq-toggle {
+  color: var(--sonora-accent);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 1.05rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.sonora-host-page .faq-answer {
+  padding: 0.9rem 1.25rem 1.15rem;
+  color: var(--sonora-text-secondary);
+  font-size: 0.95rem;
+  line-height: 1.65;
+  border-top: 1px solid var(--sonora-border);
+  background-color: rgba(255, 255, 255, 0.015);
+}
+
+.sonora-host-page .faq-answer[hidden] {
+  display: none !important;
+}
+
+.sonora-host-page .faq-answer p:last-child {
+  margin-bottom: 0;
+}
+
+/* --- Responsive Breakpoints for Host Page --- */
+@media (max-width: 991.98px) {
+  .sonora-host-page .features-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .sonora-host-page .hero-section {
+    padding: 3rem 0;
+  }
+
+  .sonora-host-page .features-section {
+    padding: 2.25rem 0;
+  }
+
+  .sonora-host-page .form-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.4rem;
+  }
+
+  .sonora-host-page .form-input {
+    width: 100%;
+    text-align: left;
+  }
+
+  .sonora-host-page .faq-question {
+    padding: 0.95rem 1rem;
+    font-size: 0.95rem;
+  }
+
+  .sonora-host-page .faq-answer {
+    padding: 0.85rem 1rem 1rem;
+  }
+}
+
+/* =========================================================
+   2. Create Event Page — Shared SONORA Dark Theme & Layout
+   Scoped to pages/create-event.html using css/style.css tokens
+   ========================================================= */
+
+/* Preserve shared style.css dark theme when organizer.css loads after style.css */
+body.sonora-create-event-page {
+  background-color: var(--sonora-bg-primary);
+  color: var(--sonora-text-primary);
+  font-family: var(--sonora-font-sans);
+  line-height: 1.6;
+}
+
+.sonora-create-event-page .container {
+  max-width: 1320px;
+  padding-left: calc(var(--bs-gutter-x, 1.5rem) * 0.5);
+  padding-right: calc(var(--bs-gutter-x, 1.5rem) * 0.5);
+}
+
+.sonora-create-event-page .sonora-navbar .navbar-nav .nav-link {
+  border-bottom: none;
+  padding: 0.5rem 0.95rem;
+}
+
+.sonora-create-event-page .btn-sonora-pill {
+  border-radius: var(--sonora-radius-pill);
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 0.5rem 1.25rem;
+  border-width: 1px;
+}
+
+/* Page Intro */
+.ce-page-header {
+  max-width: 720px;
+}
+
+/* Confirmation & Validation Banners */
+.ce-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 1rem 1.25rem;
+  border-radius: var(--sonora-radius-md);
+  border: 1px solid var(--sonora-border-strong);
+}
+
+.ce-banner[hidden] {
+  display: none !important;
+}
+
+.ce-banner-success {
+  background-color: rgba(22, 163, 74, 0.14);
+  border-color: rgba(34, 197, 94, 0.45);
+}
+
+.ce-banner-error {
+  background-color: rgba(225, 29, 72, 0.14);
+  border-color: rgba(225, 29, 72, 0.5);
+}
+
+.ce-banner-content {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.ce-banner-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--sonora-radius-pill);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.ce-banner-success .ce-banner-icon {
+  background-color: #16a34a;
+  color: #ffffff;
+}
+
+.ce-banner-error .ce-banner-icon {
+  background-color: var(--sonora-accent);
+  color: #ffffff;
+}
+
+.ce-banner-subtext {
+  font-size: 0.9rem;
+  color: var(--sonora-text-secondary);
+}
+
+/* 2-Column Responsive Grid */
+.ce-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr);
+  gap: 2rem;
+  align-items: start;
+}
+
+/* Left Column: Form Panel */
+.ce-form-panel {
+  padding: 2rem;
+}
+
+.ce-panel-header {
+  padding-bottom: 1.25rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--sonora-border);
+}
+
+.ce-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.ce-row-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.ce-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.ce-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--sonora-text-primary);
+}
+
+.ce-required {
+  color: var(--sonora-accent);
+}
+
+.ce-input {
+  padding: 0.65rem 0.9rem;
+  font-size: 0.95rem;
+  color-scheme: dark;
+}
+
+.ce-input.is-invalid {
+  border-color: var(--sonora-accent);
+  box-shadow: 0 0 0 0.2rem rgba(225, 29, 72, 0.25);
+}
+
+/* Ticket Tiers Block */
+.ce-tiers-block {
+  background-color: var(--sonora-bg-elevated);
+  border: 1px solid var(--sonora-border);
+  border-radius: var(--sonora-radius-md);
+  padding: 1.25rem;
+  margin-top: 0.25rem;
+}
+
+.ce-tiers-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--sonora-text-secondary);
+  margin-bottom: 1rem;
+}
+
+/* Form Action Buttons */
+.ce-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--sonora-border);
+}
+
+.ce-action-btn {
+  padding: 0.65rem 1.5rem !important;
+  font-size: 0.95rem !important;
+}
+
+/* Right Column: Live Card Preview */
+.ce-preview-column {
+  position: sticky;
+  top: 96px;
+}
+
+.ce-preview-card {
+  background-color: var(--sonora-bg-surface);
+  border: 1px solid var(--sonora-border-strong);
+  border-radius: var(--sonora-radius-lg);
+  overflow: hidden;
+  box-shadow: var(--sonora-shadow-card);
+}
+
+.ce-preview-header {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.85rem 1.25rem;
+  background-color: var(--sonora-bg-elevated);
+  border-bottom: 1px solid var(--sonora-border);
+}
+
+.ce-preview-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #22c55e;
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.75);
+}
+
+.ce-preview-heading {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sonora-text-secondary);
+}
+
+.ce-stage-banner {
+  position: relative;
+  background-color: #09090b;
+  border-bottom: 1px solid var(--sonora-border);
+  aspect-ratio: 2 / 1;
+  overflow: hidden;
+}
+
+.ce-stage-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.ce-stage-badge {
+  position: absolute;
+  top: 0.85rem;
+  left: 0.85rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--sonora-radius-pill);
+  background-color: rgba(18, 18, 20, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--sonora-text-primary);
+}
+
+.ce-preview-body {
+  padding: 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.ce-preview-top-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.ce-preview-artist {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #fda4af;
+}
+
+.ce-price-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.75rem;
+  border-radius: var(--sonora-radius-pill);
+  background-color: rgba(22, 163, 74, 0.18);
+  border: 1px solid rgba(34, 197, 94, 0.45);
+  color: #4ade80;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.ce-preview-title {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--sonora-text-primary);
+  margin: 0;
+  word-break: break-word;
+}
+
+.ce-preview-meta-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.ce-preview-meta-item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.9rem;
+  color: var(--sonora-text-secondary);
+}
+
+.ce-preview-meta-item svg {
+  flex-shrink: 0;
+  color: var(--sonora-accent);
+}
+
+.ce-preview-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.85rem;
+  margin-top: 0.25rem;
+  border-top: 1px solid var(--sonora-border);
+}
+
+.ce-preview-capacity {
+  font-size: 0.82rem;
+  color: var(--sonora-text-secondary);
+}
+
+.ce-preview-cta-pill {
+  padding: 0.35rem 0.9rem;
+  border-radius: var(--sonora-radius-pill);
+  background-color: var(--sonora-accent-soft);
+  border: 1px solid rgba(225, 29, 72, 0.45);
+  color: #fda4af;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* Responsive Breakpoints for Create Event Page */
+@media (max-width: 991.98px) {
+  .ce-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .ce-preview-column {
+    position: static;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .ce-form-panel {
+    padding: 1.25rem;
+  }
+
+  .ce-row-two {
+    grid-template-columns: 1fr;
+  }
+
+  .ce-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .ce-action-btn {
+    width: 100%;
+  }
+}
+
+/* =========================================================
+   3. Organizer Dashboard Page — Shared SONORA Dark Theme
+   Scoped to pages/organizer-dashboard.html via body.sonora-dashboard-page
+   ========================================================= */
+
+body.sonora-dashboard-page {
+  background-color: var(--sonora-bg-primary);
+  color: var(--sonora-text-primary);
+  font-family: var(--sonora-font-sans);
+  line-height: 1.6;
+}
+
+.sonora-dashboard-page .container {
+  max-width: 1320px;
+  padding-left: calc(var(--bs-gutter-x, 1.5rem) * 0.5);
+  padding-right: calc(var(--bs-gutter-x, 1.5rem) * 0.5);
+}
+
+.sonora-dashboard-page .sonora-navbar .navbar-nav .nav-link {
+  border-bottom: none;
+  padding: 0.5rem 0.95rem;
+}
+
+.sonora-dashboard-page .btn-sonora-pill {
+  border-radius: var(--sonora-radius-pill);
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 0.5rem 1.25rem;
+  border-width: 1px;
+}
+
+/* --- Dashboard Header & Controls --- */
+.sonora-dashboard-page .dash-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.sonora-dashboard-page .dash-title-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.sonora-dashboard-page .dash-studio-link:hover {
+  color: #ffffff;
+  background-color: rgba(225, 29, 72, 0.28);
+  border-color: var(--sonora-accent);
+}
+
+.sonora-dashboard-page .dash-title {
+  font-size: clamp(1.5rem, 2.8vw, 2.1rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--sonora-text-primary);
+}
+
+.sonora-dashboard-page .dash-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.sonora-dashboard-page .dash-filter-group {
+  min-width: 165px;
+}
+
+.sonora-dashboard-page .dash-select {
+  min-height: 42px;
+  padding: 0.5rem 2.25rem 0.5rem 0.9rem;
+  font-size: 0.9rem;
+  color-scheme: dark;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23a1a1aa' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 14px 10px;
+}
+
+.sonora-dashboard-page .dash-select option {
+  background-color: var(--sonora-bg-surface);
+  color: var(--sonora-text-primary);
+}
+
+.sonora-dashboard-page .dash-search-group {
+  position: relative;
+  min-width: 220px;
+}
+
+.sonora-dashboard-page .dash-search-icon {
+  position: absolute;
+  left: 0.85rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--sonora-text-secondary);
+  pointer-events: none;
+}
+
+.sonora-dashboard-page .dash-search-input {
+  min-height: 42px;
+  padding: 0.5rem 0.9rem 0.5rem 2.35rem;
+  font-size: 0.9rem;
+  color-scheme: dark;
+}
+
+.sonora-dashboard-page .dash-create-btn {
+  min-height: 42px;
+}
+
+/* --- 4-Column KPI Grid --- */
+.sonora-dashboard-page .dash-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.sonora-dashboard-page .dash-kpi-card {
+  padding: 1.35rem 1.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0%, var(--sonora-bg-surface) 100%);
+  box-shadow: var(--sonora-shadow-card);
+  transition: border-color var(--sonora-transition), transform var(--sonora-transition);
+}
+
+.sonora-dashboard-page .dash-kpi-card:hover {
+  border-color: var(--sonora-border-strong);
+  transform: translateY(-2px);
+}
+
+.sonora-dashboard-page .dash-kpi-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--sonora-text-secondary);
+}
+
+.sonora-dashboard-page .dash-kpi-value {
+  font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+  font-weight: 800;
+  color: var(--sonora-text-primary);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.sonora-dashboard-page #kpi-total-revenue {
+  color: #4ade80;
+}
+
+.sonora-dashboard-page .dash-kpi-subtext {
+  font-size: 0.82rem;
+  color: var(--sonora-text-secondary);
+}
+
+/* --- Events Table Section --- */
+.sonora-dashboard-page .dash-events-section {
+  overflow: hidden;
+  box-shadow: var(--sonora-shadow-card);
+}
+
+.sonora-dashboard-page .dash-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 1.35rem 1.5rem;
+  border-bottom: 1px solid var(--sonora-border);
+}
+
+.sonora-dashboard-page .dash-section-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--sonora-text-primary);
+}
+
+.sonora-dashboard-page .dash-count-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.85rem;
+  border-radius: var(--sonora-radius-pill);
+  background-color: var(--sonora-bg-elevated);
+  border: 1px solid var(--sonora-border-strong);
+  color: var(--sonora-text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sonora-dashboard-page .dash-table-wrap {
+  width: 100%;
+}
+
+.sonora-dashboard-page .dash-table {
+  --bs-table-bg: transparent;
+  --bs-table-color: var(--sonora-text-primary);
+  --bs-table-border-color: var(--sonora-border);
+  --bs-table-hover-bg: rgba(255, 255, 255, 0.035);
+  --bs-table-hover-color: var(--sonora-text-primary);
+  --bs-table-striped-bg: transparent;
+  color: var(--sonora-text-primary);
+  background-color: transparent;
+}
+
+.sonora-dashboard-page .dash-table thead th {
+  background-color: var(--sonora-bg-elevated);
+  color: var(--sonora-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 0.9rem 1.25rem;
+  border-bottom: 1px solid var(--sonora-border-strong);
+  white-space: nowrap;
+}
+
+.sonora-dashboard-page .dash-table tbody td {
+  background-color: transparent;
+  color: var(--sonora-text-primary);
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--sonora-border);
+  vertical-align: middle;
+}
+
+.sonora-dashboard-page .dash-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.sonora-dashboard-page .dash-table tbody tr:hover td {
+  background-color: rgba(255, 255, 255, 0.03);
+}
+
+.sonora-dashboard-page .dash-event-name {
+  font-weight: 700;
+  color: var(--sonora-text-primary);
+  font-size: 0.96rem;
+}
+
+.sonora-dashboard-page .dash-event-meta {
+  font-size: 0.8rem;
+  color: var(--sonora-text-secondary);
+  margin-top: 0.15rem;
+}
+
+.sonora-dashboard-page .dash-date-city {
+  color: var(--sonora-text-secondary);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.sonora-dashboard-page .dash-tickets-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 115px;
+}
+
+.sonora-dashboard-page .dash-tickets-text {
+  font-weight: 600;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sonora-dashboard-page .dash-progress-track {
+  width: 100%;
+  max-width: 130px;
+  height: 5px;
+  background-color: rgba(255, 255, 255, 0.08);
+  border-radius: var(--sonora-radius-pill);
+  overflow: hidden;
+}
+
+.sonora-dashboard-page .dash-progress-fill {
+  height: 100%;
+  background-color: var(--sonora-accent);
+  border-radius: var(--sonora-radius-pill);
+  transition: width 0.25s ease;
+}
+
+.sonora-dashboard-page .dash-revenue-text {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* --- Status Badges --- */
+.sonora-dashboard-page .dash-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.28rem 0.75rem;
+  border-radius: var(--sonora-radius-pill);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.sonora-dashboard-page .dash-status-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+.sonora-dashboard-page .dash-status-published {
+  background-color: rgba(22, 163, 74, 0.16);
+  border: 1px solid rgba(34, 197, 94, 0.45);
+  color: #4ade80;
+}
+
+.sonora-dashboard-page .dash-status-draft {
+  background-color: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  color: #fbbf24;
+}
+
+/* --- Table Row Action Buttons --- */
+.sonora-dashboard-page .dash-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  flex-wrap: nowrap;
+}
+
+.sonora-dashboard-page .dash-action-btn {
+  padding: 0.35rem 0.8rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border-radius: var(--sonora-radius-pill);
+  border: 1px solid var(--sonora-border-strong);
+  background-color: var(--sonora-bg-elevated);
+  color: var(--sonora-text-primary);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all var(--sonora-transition);
+}
+
+.sonora-dashboard-page .dash-action-btn:hover {
+  border-color: var(--sonora-text-primary);
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.sonora-dashboard-page .dash-action-publish {
+  border-color: rgba(34, 197, 94, 0.45);
+  color: #4ade80;
+  background-color: rgba(22, 163, 74, 0.12);
+}
+
+.sonora-dashboard-page .dash-action-publish:hover {
+  border-color: #4ade80;
+  background-color: rgba(22, 163, 74, 0.24);
+  color: #86efac;
+}
+
+.sonora-dashboard-page .dash-action-delete {
+  border-color: rgba(225, 29, 72, 0.45);
+  color: #fda4af;
+  background-color: rgba(225, 29, 72, 0.1);
+}
+
+.sonora-dashboard-page .dash-action-delete:hover {
+  border-color: var(--sonora-accent);
+  background-color: var(--sonora-accent);
+  color: #ffffff;
+}
+
+/* --- Empty State --- */
+.sonora-dashboard-page .dash-empty-state {
+  padding: 3rem 1.5rem;
+  text-align: center;
+}
+
+.sonora-dashboard-page .dash-empty-state[hidden] {
+  display: none !important;
+}
+
+/* --- Responsive Breakpoints for Organizer Dashboard --- */
+@media (max-width: 991.98px) {
+  .sonora-dashboard-page .dash-header {
+    align-items: stretch;
+  }
+
+  .sonora-dashboard-page .dash-controls {
+    width: 100%;
+  }
+
+  .sonora-dashboard-page .dash-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 575.98px) {
+  .sonora-dashboard-page .dash-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sonora-dashboard-page .dash-filter-group,
+  .sonora-dashboard-page .dash-search-group,
+  .sonora-dashboard-page .dash-create-btn {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .sonora-dashboard-page .dash-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sonora-dashboard-page .dash-section-header {
+    padding: 1.1rem 1rem;
+  }
+
+  .sonora-dashboard-page .dash-table thead th,
+  .sonora-dashboard-page .dash-table tbody td {
+    padding: 0.8rem 0.9rem;
+  }
+}

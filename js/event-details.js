@@ -521,7 +521,7 @@
    * Stores the active concert selection in localStorage and opens the booking modal.
    */
   function wireSelectSeatAction(selectBtn, concert, venue, dateParts) {
-    const seatUrl = `seat-selection.html?id=${encodeURIComponent(concert.id)}`;
+    const seatUrl = `seats.html?id=${encodeURIComponent(concert.id)}`;
     const modalEl = document.getElementById("bookingConfirmModal");
     const modalEventName = document.getElementById("modalEventName");
     const modalEventMeta = document.getElementById("modalEventMeta");

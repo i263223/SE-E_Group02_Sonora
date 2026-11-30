@@ -450,6 +450,32 @@
     }
   }
 
+  function isUserLoggedIn() {
+    const candidateKeys = [
+      getStorageKey("USER", "sonora_user"),
+      "currentUser",
+      "isLoggedIn",
+      "user"
+    ];
+
+    for (const key of candidateKeys) {
+      try {
+        const raw = window.localStorage.getItem(key);
+        if (!raw) continue;
+        if (raw === "true") return true;
+        const parsed = JSON.parse(raw);
+        if (typeof parsed === "string" && parsed.trim().length > 0) return true;
+        if (typeof parsed === "boolean" && parsed) return true;
+        if (parsed && typeof parsed === "object" && (parsed.name || parsed.email || parsed.token || parsed.isLoggedIn)) {
+          return true;
+        }
+      } catch (_) {
+        if (raw && raw.trim().length > 0) return true;
+      }
+    }
+    return false;
+  }
+
   function completeOrder() {
     const totalAmount = state.items.reduce((sum, item) => sum + item.subtotal, 0);
     const orderId = `SNR-${Date.now().toString(36).toUpperCase()}`;
@@ -471,30 +497,67 @@
     const cartKey = getStorageKey("CART", "sonora_cart");
     const existingTickets = readStorageArray(ticketsKey);
 
-    const newTickets = state.items.map((item, idx) => ({
-      id: `${orderId}-${idx + 1}`,
-      orderId,
-      purchasedAt,
-      concertId: item.concertId,
-      concertTitle: item.concertTitle,
-      artistName: item.artistName,
-      venueLabel: item.venueLabel,
-      date: item.date,
-      seats: item.seats,
-      gaQuantity: item.gaQuantity,
-      gaUnitPrice: item.gaUnitPrice,
-      quantity: item.quantity,
-      subtotal: item.subtotal,
-      billingName: customerName,
-      billingEmail: customerEmail,
-      paymentMethod: methodSummary,
-      status: "Confirmed"
-    }));
+    const newTickets = state.items.map((item, idx) => {
+      const qty = Number(item.quantity) > 0 ? Number(item.quantity) : 1;
+      const sub = typeof item.subtotal === "number" ? item.subtotal : 0;
+      const unitPrice = qty > 0 ? Math.round((sub / qty) * 100) / 100 : sub;
 
-    window.localStorage.setItem(
-      ticketsKey,
-      JSON.stringify(existingTickets.concat(newTickets))
-    );
+      const seatLabel = Array.isArray(item.seats) && item.seats.length > 0
+        ? item.seats.map((s) => s.seatId ? `${s.section || ""} ${s.seatId}`.trim() : (s.section || "Reserved Seat")).join(", ")
+        : (item.gaQuantity ? (item.gaQuantity > 1 ? `General Admission (${item.gaQuantity})` : "General Admission") : "General Admission");
+
+      const hasVip = (Array.isArray(item.seats) && item.seats.some((s) =>
+        String(s.section || s.seatId || "").toUpperCase().includes("VIP")
+      )) || String(seatLabel).toUpperCase().includes("VIP");
+
+      let venueName = item.venueLabel || "Sonora Arena";
+      let cityName = "";
+      if (item.venueLabel && item.venueLabel.includes(",")) {
+        const parts = item.venueLabel.split(",").map((p) => p.trim());
+        venueName = parts[0] || venueName;
+        cityName = parts.slice(1).join(", ");
+      }
+
+      const parsedDate = item.date ? new Date(item.date) : null;
+      const isValidDate = parsedDate && !Number.isNaN(parsedDate.getTime());
+
+      return {
+        id: `TKT-${Math.random().toString(36).substring(2, 6).toUpperCase()}-2026`,
+        orderId,
+        purchasedAt,
+        concertId: item.concertId,
+        concertTitle: item.concertTitle,
+        title: item.concertTitle,
+        artistName: item.artistName || "Featured Artist",
+        artist: item.artistName || "Featured Artist",
+        venueLabel: item.venueLabel || venueName,
+        venue: venueName,
+        city: cityName,
+        date: item.date,
+        dateLabel: isValidDate
+          ? parsedDate.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" })
+          : "Date TBA",
+        timeLabel: isValidDate
+          ? parsedDate.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true })
+          : "8:00 PM",
+        seats: item.seats,
+        seat: seatLabel,
+        tier: hasVip ? "VIP" : "GA",
+        gaQuantity: item.gaQuantity,
+        gaUnitPrice: item.gaUnitPrice,
+        quantity: qty,
+        subtotal: sub,
+        priceEach: unitPrice,
+        currency: "$",
+        billingName: customerName,
+        billingEmail: customerEmail,
+        paymentMethod: methodSummary,
+        status: "Confirmed"
+      };
+    });
+
+    const updatedTickets = existingTickets.concat(newTickets);
+    window.localStorage.setItem(ticketsKey, JSON.stringify(updatedTickets));
     window.localStorage.setItem(cartKey, JSON.stringify([]));
 
     if (window.SONORA_UI && typeof window.SONORA_UI.refreshBadges === "function") {
@@ -562,6 +625,12 @@
           return;
         }
 
+        if (!isUserLoggedIn()) {
+          alert("Please sign in or create an account to confirm your booking.");
+          window.location.href = "login.html?redirect=checkout.html";
+          return;
+        }
+
         if (!validateCheckoutForm()) {
           showFeedback("Please review the highlighted billing and payment fields.");
           return;
@@ -569,6 +638,16 @@
 
         completeOrder();
       });
+
+    if (elements.payNowBtn) {
+      elements.payNowBtn.addEventListener("click", (event) => {
+        if (!state.orderCompleted && !isUserLoggedIn()) {
+          event.preventDefault();
+          alert("Please sign in or create an account to confirm your booking.");
+          window.location.href = "login.html?redirect=checkout.html";
+        }
+      });
+    }
     }
   }
 

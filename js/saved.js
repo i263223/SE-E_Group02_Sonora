@@ -25,28 +25,99 @@
      Map Shared Catalog (data.js) to Saved Concert Objects
      ========================================================================= */
 
-  function mapCatalogConcertToSaved(concert, index) {
-    const artist = (typeof SONORA_DATA !== "undefined" && SONORA_DATA.getArtistById(concert.artistId)) || null;
-    const d = new Date(concert.date);
-    const dateLabel = isNaN(d.getTime())
-      ? concert.date
-      : d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
-
-    const rawImg = concert.banner || concert.image || "images/coachella.jpg";
-    const imagePath = rawImg.startsWith("../") || rawImg.startsWith("http") ? rawImg : `../${rawImg}`;
-
-    return {
-      id:        `sav-${concert.id}`,
-      eventId:   concert.id,
-      title:     concert.title,
-      artist:    artist ? artist.name : "Live Artist",
-      dateLabel: dateLabel,
-      timeLabel: concert.time || "8:00 PM",
-      isoDate:   concert.date,
-      city:      concert.city || null,
-      genre:     concert.genre || "Live Music",
-      priceFrom: Math.round((concert.price || 100) * 50),
-      currency:  "PKR",
+  const SAMPLE_SAVED = [
+    {
+      id:        "sav-001",
+      eventId:   "evt-1",
+      title:     "Around the world",
+      artist:    "Tame Impala",
+      dateLabel: "Wed, 9 Dec 2026",
+      timeLabel: "9:00 PM",
+      isoDate:   "2026-12-09T21:00:00",
+      city:      "Los Angeles",
+      genre:     "Psychedelic",
+      priceFrom: 50,
+      currency:  "$",
+      status:    "Get Tickets",
+      image:     "../images/impala-banner.jpg",
+      savedAt:   "2026-11-01T10:00:00"
+    },
+    {
+      id:        "sav-002",
+      eventId:   "evt-2",
+      title:     "Audio Frenzy",
+      artist:    "Neon Harbor",
+      dateLabel: "Fri, 20 Dec 2026",
+      timeLabel: "7:00 PM",
+      isoDate:   "2026-12-20T19:00:00",
+      city:      "Port",
+      genre:     "Electronic",
+      priceFrom: 65,
+      currency:  "$",
+      status:    "Get Tickets",
+      image:     "../images/nbhd-banner.jpg",
+      savedAt:   "2026-11-02T12:30:00"
+    },
+    {
+      id:        "sav-003",
+      eventId:   "evt-3",
+      title:     "Young Tsunami Night",
+      artist:    "Young Tsunami",
+      dateLabel: "Sat, 14 Jan 2027",
+      timeLabel: null,
+      isoDate:   "2027-01-14T20:00:00",
+      city:      null,
+      genre:     "Indie",
+      priceFrom: 48,
+      currency:  "$",
+      status:    "Get Tickets",
+      image:     "../images/strokes-banner.jpg",
+      savedAt:   "2026-11-05T09:00:00"
+    },
+    {
+      id:        "sav-004",
+      eventId:   "evt-4",
+      title:     "Low Tide Sessions",
+      artist:    "Low Tide Club",
+      dateLabel: "Fri, 20 Jan 2027",
+      timeLabel: "8:00 PM",
+      isoDate:   "2027-01-20T20:00:00",
+      city:      "Miami",
+      genre:     "Folk",
+      priceFrom: 45,
+      currency:  "$",
+      status:    "Get Tickets",
+      image:     "../images/gracie-banner.jpg",
+      savedAt:   "2026-11-08T16:45:00"
+    },
+    {
+      id:        "sav-005",
+      eventId:   "evt-5",
+      title:     "Solar Bloom Live",
+      artist:    "Solar Bloom",
+      dateLabel: "Sat, 13 Feb 2027",
+      timeLabel: "8:00 PM",
+      isoDate:   "2027-02-13T20:00:00",
+      city:      null,
+      genre:     "Pop",
+      priceFrom: 55,
+      currency:  "$",
+      status:    "Get Tickets",
+      image:     "../images/taylor-banner.jpg",
+      savedAt:   "2026-11-10T11:00:00"
+    },
+    {
+      id:        "sav-006",
+      eventId:   "evt-6",
+      title:     "Velvet Static Tour",
+      artist:    "Velvet Static",
+      dateLabel: "Sun, 28 Feb 2027",
+      timeLabel: "7:00 PM",
+      isoDate:   "2027-02-28T19:00:00",
+      city:      "Dubai",
+      genre:     "Rock",
+      priceFrom: 70,
+      currency:  "$",
       status:    "Get Tickets",
       image:     imagePath,
       savedAt:   new Date(Date.now() - index * 3600000).toISOString()
@@ -120,34 +191,43 @@
      Data Initialization (User-Saved Only — Empty When Nothing Saved)
      ========================================================================= */
 
+  function formatUsd(amount) {
+    const safeAmount = Number.isFinite(Number(amount)) ? Number(amount) : 0;
+    return `$${safeAmount.toFixed(2)}`;
+  }
+
+  function normalizeSavedConcert(concert) {
+    if (!concert || typeof concert !== "object") {
+      return concert;
+    }
+    const rawCurrency = String(concert.currency || "").trim().toUpperCase();
+    const numericPrice = Number(concert.priceFrom || 0);
+    const isLegacyPkr =
+      rawCurrency === "PKR" ||
+      rawCurrency === "RS" ||
+      rawCurrency === "RS." ||
+      (numericPrice >= 500 && rawCurrency !== "$" && rawCurrency !== "USD");
+
+    if (isLegacyPkr) {
+      return Object.assign({}, concert, {
+        priceFrom: Math.round((numericPrice / 100) * 100) / 100,
+        currency: "$"
+      });
+    }
+
+    return Object.assign({}, concert, { currency: "$" });
+  }
+
   function loadSaved() {
-    const partnerRaw =
-      readJson("savedEvents", null) ??
-      readJson("sonora_wishlist", null) ??
-      readJson("wishlist", null);
-
-    const rawStored = readJson(KEYS.SAVED, null);
-    const cleanStored = Array.isArray(rawStored)
-      ? rawStored.filter(item => !/^sav-00\d+$/.test(item.id || ""))
-      : [];
-
-    // 1. If partner pages saved event IDs/objects, resolve them from SONORA_DATA
-    if (Array.isArray(partnerRaw) && partnerRaw.length > 0) {
-      const ids = extractEventIds(partnerRaw);
-      const existingMap = new Map(
-        cleanStored.map(item => [item.eventId || item.id, item])
-      );
-
-      savedConcerts = ids
-        .map((id, idx) => {
-          if (existingMap.has(id)) return existingMap.get(id);
-          const catalogConcert = typeof SONORA_DATA !== "undefined"
-            ? SONORA_DATA.getConcertById(id)
-            : null;
-          return catalogConcert ? mapCatalogConcertToSaved(catalogConcert, idx) : null;
-        })
-        .filter(Boolean);
-
+    const stored = readJson(KEYS.SAVED, null);
+    if (Array.isArray(stored) && stored.length > 0) {
+      const normalized = stored.map(normalizeSavedConcert);
+      savedConcerts = normalized;
+      if (JSON.stringify(normalized) !== JSON.stringify(stored)) {
+        writeJson(KEYS.SAVED, savedConcerts);
+      }
+    } else {
+      savedConcerts = SAMPLE_SAVED.map(c => Object.assign({}, c));
       writeJson(KEYS.SAVED, savedConcerts);
       return;
     }
@@ -271,7 +351,7 @@
           <div class="sonora-concert-card-footer">
             <div class="sonora-concert-price">
               <span>From</span>
-              <strong>${escapeHtml(concert.currency)} ${Number(concert.priceFrom).toLocaleString()}</strong>
+              <strong>${formatUsd(concert.priceFrom)}</strong>
             </div>
             <button
               type="button"
@@ -460,8 +540,9 @@
     const qtyDisplay = document.getElementById("modalQtyDisplay");
     if (qtyDisplay) qtyDisplay.textContent = "1";
 
-    const basePrice = concert.priceFrom || 5000;
-    const vipPrice = basePrice + 4000;
+    // Setup Tier prices based on concert starting price
+    const basePrice = Number(concert.priceFrom) || 50;
+    const vipPrice = Math.round((basePrice + 40) * 100) / 100;
 
     const tierGeneralRadio = document.getElementById("tierGeneral");
     const tierVipRadio     = document.getElementById("tierVip");
@@ -478,10 +559,10 @@
       tierVipRadio.checked = false;
     }
     if (tierGeneralLabel) {
-      tierGeneralLabel.textContent = `From ${concert.currency} ${Number(basePrice).toLocaleString()}`;
+      tierGeneralLabel.textContent = `From ${formatUsd(basePrice)}`;
     }
     if (tierVipLabel) {
-      tierVipLabel.textContent = `From ${concert.currency} ${Number(vipPrice).toLocaleString()}`;
+      tierVipLabel.textContent = `From ${formatUsd(vipPrice)}`;
     }
     if (tierBaseTracker) {
       tierBaseTracker.dataset.price = basePrice;
@@ -492,7 +573,7 @@
       label.classList.toggle("is-selected", radio && radio.checked);
     });
 
-    updateModalTotal(basePrice, concert.currency);
+    updateModalTotal(basePrice);
 
     const modalEl = document.getElementById("sonoraTicketModal");
     if (modalEl && window.bootstrap) {
@@ -512,16 +593,16 @@
 
     const tierBaseTracker = document.getElementById("modalTierBasePrice");
     const unitPrice = tierBaseTracker
-      ? (parseInt(tierBaseTracker.dataset.price, 10) || currentModalConcert.priceFrom)
+      ? (Number(tierBaseTracker.dataset.price) || currentModalConcert.priceFrom)
       : currentModalConcert.priceFrom;
 
-    updateModalTotal(unitPrice * qty, currentModalConcert.currency);
+    updateModalTotal(unitPrice * qty);
   }
 
-  function updateModalTotal(amount, currency) {
+  function updateModalTotal(amount) {
     const totalEl = document.getElementById("modalTotalPrice");
     if (totalEl) {
-      totalEl.textContent = `${currency} ${Number(amount).toLocaleString()}`;
+      totalEl.textContent = formatUsd(amount);
     }
   }
 
@@ -617,13 +698,13 @@
           label.classList.toggle("is-selected", r && r.checked);
         });
 
-        const selectedPrice = parseInt(radio.dataset.price, 10);
+        const selectedPrice = Number(radio.dataset.price);
         const tracker = document.getElementById("modalTierBasePrice");
         if (tracker) tracker.dataset.price = selectedPrice;
 
         const qtyDisplay = document.getElementById("modalQtyDisplay");
         const qty = parseInt(qtyDisplay ? qtyDisplay.textContent : "1", 10) || 1;
-        updateModalTotal(selectedPrice * qty, currentModalConcert ? currentModalConcert.currency : "PKR");
+        updateModalTotal(selectedPrice * qty);
       });
     });
 
@@ -636,7 +717,7 @@
         const qty = parseInt(qtyDisplay ? qtyDisplay.textContent : "1", 10) || 1;
         const tierBaseTracker = document.getElementById("modalTierBasePrice");
         const unitPrice = tierBaseTracker
-          ? parseInt(tierBaseTracker.dataset.price, 10)
+          ? Number(tierBaseTracker.dataset.price)
           : currentModalConcert.priceFrom;
 
         const selectedTierRadio = document.querySelector(".sonora-tier-option input[type='radio']:checked");
@@ -656,7 +737,7 @@
           seat:      tierType === "vip" ? "VIP Section · Row A" : "General Admission",
           quantity:  qty,
           priceEach: unitPrice,
-          currency:  currentModalConcert.currency || "PKR"
+          currency:  "$"
         };
 
         existingTickets.unshift(newTicket);

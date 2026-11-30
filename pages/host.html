@@ -211,15 +211,15 @@
 
             <form class="calculator-form" onsubmit="return false;">
               <div class="form-row">
-                <label for="ticket-price" class="form-label">Ticket Price:</label>
+                <label for="ticket-price" class="form-label">Ticket Price ($):</label>
                 <input
                   type="number"
                   id="ticket-price"
                   class="form-control sonora-input form-input"
-                  value="2500"
+                  value="75"
                   min="0"
-                  step="50"
-                  inputmode="numeric"
+                  step="5"
+                  inputmode="decimal"
                 />
               </div>
 
@@ -239,9 +239,9 @@
 
             <!-- Live Calculation Result -->
             <p id="calculator-output" class="calculator-output" aria-live="polite">
-              Gross: <strong id="gross-value">PKR 1,000,000</strong> |
-              Fee: <strong id="fee-value">PKR 50,000</strong> |
-              Net Payout: <strong id="net-value">PKR 950,000</strong>
+              Gross: <strong id="gross-value">$30,000</strong> |
+              Fee: <strong id="fee-value">$1,500</strong> |
+              Net Payout: <strong id="net-value">$28,500</strong>
             </p>
           </article>
 

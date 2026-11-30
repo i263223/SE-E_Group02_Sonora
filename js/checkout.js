@@ -120,10 +120,18 @@
       hasData && rawItem.concertId
         ? SONORA_DATA.getConcertById(rawItem.concertId)
         : null;
+    const lineup =
+      hasData && concert && typeof SONORA_DATA.getConcertLineup === "function"
+        ? SONORA_DATA.getConcertLineup(concert)
+        : [];
     const artist =
       hasData && concert ? SONORA_DATA.getArtistById(concert.artistId) : null;
     const venue =
       hasData && concert ? SONORA_DATA.getVenueById(concert.venueId) : null;
+    const resolvedArtistName =
+      lineup.length > 1
+        ? lineup.map((a) => a.name).join(", ")
+        : (artist ? artist.name : rawItem.artistName || "Featured Artist");
 
     const seats = Array.isArray(rawItem.seats)
       ? rawItem.seats
@@ -157,16 +165,21 @@
     return {
       index,
       id: rawItem.id || `${rawItem.concertId || "item"}-${index}`,
-      concertId: rawItem.concertId || (concert ? concert.id : ""),
+      concertId: (concert && concert.id) || rawItem.concertId || "",
       concertTitle:
+        (concert && concert.title) ||
         rawItem.concertTitle ||
         rawItem.title ||
-        (concert ? concert.title : "Concert Tickets"),
-      artistName: artist ? artist.name : rawItem.artistName || "Featured Artist",
+        "Concert Tickets",
+      artistName: resolvedArtistName,
+      venueName: venue ? venue.name : rawItem.venue || "Sonora Arena",
+      cityName: (venue && venue.city) || (concert && concert.city) || rawItem.city || "",
       venueLabel: venue
         ? `${venue.name}, ${venue.city}`
-        : (concert && concert.city) || rawItem.venue || "Live Venue",
-      date: rawItem.date || (concert ? concert.date : ""),
+        : (concert && concert.city) || rawItem.venueLabel || rawItem.venue || "Live Venue",
+      date: (concert && concert.date) || rawItem.date || "",
+      timeLabel: (concert && concert.time) || rawItem.timeLabel || "",
+      basePrice: (concert && Number(concert.price)) || Number(rawItem.basePrice) || 0,
       seats,
       gaQuantity,
       gaUnitPrice,
@@ -261,6 +274,17 @@
     state.items = rawCart
       .map((item, idx) => normalizeCartItem(item, idx))
       .filter(Boolean);
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const activeConcertId =
+      (state.items.length === 1 && state.items[0].concertId) ||
+      urlParams.get("id") ||
+      "";
+    if (activeConcertId) {
+      document.querySelectorAll('a[href^="seats.html"]').forEach((link) => {
+        link.href = `seats.html?id=${encodeURIComponent(activeConcertId)}`;
+      });
+    }
 
     renderOrderSummary(state.items);
   }
@@ -451,6 +475,10 @@
   }
 
   function isUserLoggedIn() {
+    if (window.SonoraAuth && typeof window.SonoraAuth.isLoggedIn === "function") {
+      return window.SonoraAuth.isLoggedIn();
+    }
+
     const candidateKeys = [
       getStorageKey("USER", "sonora_user"),
       "currentUser",
@@ -513,36 +541,51 @@
         String(s.section || s.seatId || "").toUpperCase().includes("VIP")
       )) || String(seatLabel).toUpperCase().includes("VIP");
 
-      let venueName = item.venueLabel || "Sonora Arena";
-      let cityName = "";
-      if (item.venueLabel && item.venueLabel.includes(",")) {
+      const catalogDetails =
+        item.concertId &&
+        window.SonoraAuth &&
+        typeof window.SonoraAuth.buildConcertDetails === "function"
+          ? window.SonoraAuth.buildConcertDetails(item.concertId)
+          : null;
+
+      let venueName = (catalogDetails && catalogDetails.venue) || item.venueName || item.venueLabel || "Sonora Arena";
+      let cityName = (catalogDetails && catalogDetails.city) || item.cityName || "";
+      if (!catalogDetails && !item.venueName && item.venueLabel && item.venueLabel.includes(",")) {
         const parts = item.venueLabel.split(",").map((p) => p.trim());
         venueName = parts[0] || venueName;
         cityName = parts.slice(1).join(", ");
       }
 
-      const parsedDate = item.date ? new Date(item.date) : null;
+      const finalTitle = (catalogDetails && catalogDetails.title) || item.concertTitle;
+      const finalArtist = (catalogDetails && catalogDetails.artist) || item.artistName || "Featured Artist";
+      const finalDate = (catalogDetails && catalogDetails.date) || item.date;
+      const parsedDate = finalDate ? new Date(finalDate) : null;
       const isValidDate = parsedDate && !Number.isNaN(parsedDate.getTime());
 
       return {
         id: `TKT-${Math.random().toString(36).substring(2, 6).toUpperCase()}-2026`,
         orderId,
         purchasedAt,
-        concertId: item.concertId,
-        concertTitle: item.concertTitle,
-        title: item.concertTitle,
-        artistName: item.artistName || "Featured Artist",
-        artist: item.artistName || "Featured Artist",
-        venueLabel: item.venueLabel || venueName,
+        concertId: (catalogDetails && catalogDetails.concertId) || item.concertId,
+        concertTitle: finalTitle,
+        title: finalTitle,
+        artistName: finalArtist,
+        artist: finalArtist,
+        venueLabel: (catalogDetails && catalogDetails.venueLabel) || item.venueLabel || venueName,
         venue: venueName,
         city: cityName,
-        date: item.date,
-        dateLabel: isValidDate
-          ? parsedDate.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" })
-          : "Date TBA",
-        timeLabel: isValidDate
-          ? parsedDate.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true })
-          : "8:00 PM",
+        date: finalDate,
+        dateLabel:
+          (catalogDetails && catalogDetails.dateLabel) ||
+          (isValidDate
+            ? parsedDate.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" })
+            : "Date TBA"),
+        timeLabel:
+          (catalogDetails && catalogDetails.timeLabel) ||
+          item.timeLabel ||
+          (isValidDate
+            ? parsedDate.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true })
+            : "8:00 PM"),
         seats: item.seats,
         seat: seatLabel,
         tier: hasVip ? "VIP" : "GA",
@@ -555,13 +598,17 @@
         billingName: customerName,
         billingEmail: customerEmail,
         paymentMethod: methodSummary,
-        status: "Confirmed"
+        status: "upcoming"
       };
     });
 
-    const updatedTickets = existingTickets.concat(newTickets);
-    if (ticketsKey) {
-      window.localStorage.setItem(ticketsKey, JSON.stringify(updatedTickets));
+    if (window.SonoraAuth && typeof window.SonoraAuth.addTickets === "function") {
+      window.SonoraAuth.addTickets(newTickets);
+    } else {
+      const updatedTickets = existingTickets.concat(newTickets);
+      if (ticketsKey) {
+        window.localStorage.setItem(ticketsKey, JSON.stringify(updatedTickets));
+      }
     }
     window.localStorage.setItem(cartKey, JSON.stringify([]));
 

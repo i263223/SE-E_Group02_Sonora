@@ -103,10 +103,18 @@
       hasData && rawItem.concertId
         ? SONORA_DATA.getConcertById(rawItem.concertId)
         : null;
+    const lineup =
+      hasData && concert && typeof SONORA_DATA.getConcertLineup === "function"
+        ? SONORA_DATA.getConcertLineup(concert)
+        : [];
     const artist =
       hasData && concert ? SONORA_DATA.getArtistById(concert.artistId) : null;
     const venue =
       hasData && concert ? SONORA_DATA.getVenueById(concert.venueId) : null;
+    const resolvedArtistName =
+      lineup.length > 1
+        ? lineup.map((a) => a.name).join(", ")
+        : (artist ? artist.name : rawItem.artistName || "Featured Artist");
 
     const seats = Array.isArray(rawItem.seats)
       ? rawItem.seats
@@ -141,17 +149,18 @@
     return {
       index,
       id: rawItem.id || `${rawItem.concertId || "item"}-${index}`,
-      concertId: rawItem.concertId || (concert ? concert.id : ""),
+      concertId: (concert && concert.id) || rawItem.concertId || "",
       concertTitle:
+        (concert && concert.title) ||
         rawItem.concertTitle ||
         rawItem.title ||
-        (concert ? concert.title : "Concert Tickets"),
+        "Concert Tickets",
       genre: (concert && concert.genre) || rawItem.genre || "Live Concert",
-      artistName: artist ? artist.name : rawItem.artistName || "Featured Artist",
+      artistName: resolvedArtistName,
       venueLabel: venue
         ? `${venue.name}, ${venue.city}`
-        : (concert && concert.city) || rawItem.venue || "Live Venue",
-      date: rawItem.date || (concert ? concert.date : ""),
+        : (concert && concert.city) || rawItem.venueLabel || rawItem.venue || "Live Venue",
+      date: (concert && concert.date) || rawItem.date || "",
       seats,
       gaQuantity,
       gaUnitPrice,
@@ -431,16 +440,27 @@
     elements.summarySubtotal.textContent = formatCurrency(totalAmount);
     elements.summaryTotal.textContent = formatCurrency(totalAmount);
 
+    const urlParams = new URLSearchParams(window.location.search);
+    const fallbackConcertId = urlParams.get("id") || "";
+    const addMoreSeatsLink = document.querySelector('a[href^="seats.html"]');
+
     if (hasItems) {
       const singleConcertId = items.length === 1 && items[0].concertId ? items[0].concertId : "";
+      const activeConcertId = singleConcertId || (items[0] && items[0].concertId) || fallbackConcertId;
       elements.proceedCheckoutBtn.href = singleConcertId
         ? `checkout.html?id=${encodeURIComponent(singleConcertId)}`
         : "checkout.html";
+      if (addMoreSeatsLink && activeConcertId) {
+        addMoreSeatsLink.href = `seats.html?id=${encodeURIComponent(activeConcertId)}`;
+      }
       elements.proceedCheckoutBtn.classList.remove("disabled");
       elements.proceedCheckoutBtn.setAttribute("aria-disabled", "false");
       elements.proceedCheckoutBtn.removeAttribute("tabindex");
     } else {
       elements.proceedCheckoutBtn.href = "checkout.html";
+      if (addMoreSeatsLink && fallbackConcertId) {
+        addMoreSeatsLink.href = `seats.html?id=${encodeURIComponent(fallbackConcertId)}`;
+      }
       elements.proceedCheckoutBtn.classList.add("disabled");
       elements.proceedCheckoutBtn.setAttribute("aria-disabled", "true");
       elements.proceedCheckoutBtn.setAttribute("tabindex", "-1");
@@ -462,6 +482,10 @@
   }
 
   function isUserLoggedIn() {
+    if (window.SonoraAuth && typeof window.SonoraAuth.isLoggedIn === "function") {
+      return window.SonoraAuth.isLoggedIn();
+    }
+
     const candidateKeys = [
       (window.SONORA_UI && window.SONORA_UI.STORAGE_KEYS && window.SONORA_UI.STORAGE_KEYS.USER) || "sonora_user",
       "currentUser",
@@ -503,8 +527,9 @@
         }
         if (!isUserLoggedIn()) {
           event.preventDefault();
+          const targetCheckout = elements.proceedCheckoutBtn.getAttribute("href") || "checkout.html";
           alert("Please sign in or create an account to proceed to checkout.");
-          window.location.href = "login.html?redirect=checkout.html";
+          window.location.href = `login.html?redirect=${encodeURIComponent(targetCheckout)}`;
         }
       });
     }

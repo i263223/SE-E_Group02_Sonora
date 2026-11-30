@@ -306,6 +306,19 @@
       existingCart = [];
     }
 
+    const catalogDetails =
+      window.SonoraAuth && typeof window.SonoraAuth.buildConcertDetails === "function"
+        ? window.SonoraAuth.buildConcertDetails(state.concert.id)
+        : null;
+    const artistObj =
+      typeof SONORA_DATA !== "undefined" && typeof SONORA_DATA.getArtistById === "function"
+        ? SONORA_DATA.getArtistById(state.concert.artistId)
+        : null;
+    const venueObj =
+      typeof SONORA_DATA !== "undefined" && typeof SONORA_DATA.getVenueById === "function"
+        ? SONORA_DATA.getVenueById(state.concert.venueId)
+        : null;
+
     const seatList = Array.from(state.selectedSeats.values()).map((seat) => ({
       seatId: seat.id,
       section: seat.section,
@@ -315,8 +328,22 @@
     const orderItem = {
       id: `${state.concert.id}-${Date.now()}`,
       concertId: state.concert.id,
-      concertTitle: state.concert.title,
-      date: state.concert.date,
+      concertTitle: (catalogDetails && catalogDetails.title) || state.concert.title,
+      artistName:
+        (catalogDetails && catalogDetails.artist) ||
+        (artistObj ? artistObj.name : "Featured Artist"),
+      venue:
+        (catalogDetails && catalogDetails.venue) ||
+        (venueObj ? venueObj.name : state.concert.city || "Live Venue"),
+      city:
+        (catalogDetails && catalogDetails.city) ||
+        (venueObj ? venueObj.city : state.concert.city || ""),
+      venueLabel:
+        (catalogDetails && catalogDetails.venueLabel) ||
+        (venueObj ? `${venueObj.name}, ${venueObj.city}` : state.concert.city || "Live Venue"),
+      date: (catalogDetails && catalogDetails.date) || state.concert.date,
+      timeLabel: (catalogDetails && catalogDetails.timeLabel) || state.concert.time || "",
+      basePrice: (catalogDetails && catalogDetails.price) || Number(state.concert.price) || 0,
       seats: seatList,
       gaQuantity: state.gaQuantity,
       gaUnitPrice: prices.ga,
@@ -485,6 +512,10 @@
   }
 
   function isUserLoggedIn() {
+    if (window.SonoraAuth && typeof window.SonoraAuth.isLoggedIn === "function") {
+      return window.SonoraAuth.isLoggedIn();
+    }
+
     const candidateKeys = [
       (window.SONORA_UI && window.SONORA_UI.STORAGE_KEYS && window.SONORA_UI.STORAGE_KEYS.USER) || "sonora_user",
       "currentUser",
@@ -526,13 +557,17 @@
         if (getTotalSelectedCount() === 0) {
           return;
         }
+        const concertId = state.concert && state.concert.id ? state.concert.id : "";
+        const checkoutTarget = concertId
+          ? `checkout.html?id=${encodeURIComponent(concertId)}`
+          : "checkout.html";
         saveSelectionToCart();
         clearAllSelections();
         if (!isUserLoggedIn()) {
           alert("Please sign in or create an account to proceed to checkout.");
-          window.location.href = "login.html?redirect=checkout.html";
+          window.location.href = `login.html?redirect=${encodeURIComponent(checkoutTarget)}`;
         } else {
-          window.location.href = "checkout.html";
+          window.location.href = checkoutTarget;
         }
       });
     }
@@ -541,9 +576,12 @@
       if (getTotalSelectedCount() === 0) {
         return;
       }
+      const concertId = state.concert && state.concert.id ? state.concert.id : "";
       saveSelectionToCart();
       clearAllSelections();
-      window.location.href = "cart.html";
+      window.location.href = concertId
+        ? `cart.html?id=${encodeURIComponent(concertId)}`
+        : "cart.html";
     });
   }
 

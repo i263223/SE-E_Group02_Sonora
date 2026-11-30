@@ -259,6 +259,78 @@
     return user && Array.isArray(user.tickets) ? user.tickets.slice() : [];
   }
 
+  function getTicketTime(ticket) {
+    if (!ticket || typeof ticket !== "object") {
+      return NaN;
+    }
+    const dateValue = ticket.date || ticket.isoDate;
+    if (dateValue) {
+      const parsed = new Date(dateValue).getTime();
+      if (!Number.isNaN(parsed)) {
+        return parsed;
+      }
+    }
+    if (ticket.dateLabel) {
+      const dateTimeStr = ticket.timeLabel
+        ? `${ticket.dateLabel} ${ticket.timeLabel}`
+        : ticket.dateLabel;
+      const parsedWithTime = new Date(dateTimeStr).getTime();
+      if (!Number.isNaN(parsedWithTime)) {
+        return parsedWithTime;
+      }
+      const parsedDateOnly = new Date(ticket.dateLabel).getTime();
+      if (!Number.isNaN(parsedDateOnly)) {
+        return parsedDateOnly;
+      }
+    }
+    return NaN;
+  }
+
+  function isUpcomingTicket(ticket) {
+    if (!ticket || typeof ticket !== "object") {
+      return false;
+    }
+    const time = getTicketTime(ticket);
+    return Number.isNaN(time) || time >= Date.now();
+  }
+
+  /**
+   * Returns the number of upcoming tickets for the active user,
+   * matching the "Upcoming" tab count on my-tickets.html.
+   * Returns 0 if nobody is logged in.
+   */
+  function getTicketCount() {
+    if (!getCurrentUser()) {
+      return 0;
+    }
+    return getUserTickets().filter(isUpcomingTicket).length;
+  }
+
+  /**
+   * Updates all [data-sonora-ticket-badge] elements from getTicketCount()
+   * and hides the badge when the count is 0 or no user is logged in.
+   */
+  function updateTicketBadge() {
+    const badges = document.querySelectorAll("[data-sonora-ticket-badge]");
+    if (!badges.length) {
+      return;
+    }
+
+    const count = getTicketCount();
+
+    badges.forEach((badge) => {
+      if (count > 0) {
+        badge.textContent = count > 99 ? "99+" : String(count);
+        badge.classList.remove("d-none");
+        badge.setAttribute("aria-label", `${count} upcoming tickets`);
+      } else {
+        badge.textContent = "";
+        badge.classList.add("d-none");
+        badge.removeAttribute("aria-label");
+      }
+    });
+  }
+
   function saveUserTickets(ticketsArray) {
     const nextTickets = Array.isArray(ticketsArray) ? ticketsArray : [];
     const updated = updateCurrentUser((user) => {
@@ -302,9 +374,14 @@
     loginUser: loginUser,
     logoutUser: logoutUser,
     getUserTickets: getUserTickets,
+    getTicketCount: getTicketCount,
+    updateTicketBadge: updateTicketBadge,
     saveUserTickets: saveUserTickets,
     addUserTickets: addUserTickets,
     getUserSaved: getUserSaved,
     saveUserSaved: saveUserSaved
   };
+
+  window.getTicketCount = getTicketCount;
+  window.updateTicketBadge = updateTicketBadge;
 })();

@@ -421,12 +421,8 @@
       if (window.SONORA_UI && typeof window.SONORA_UI.refreshAuth === "function") {
         window.SONORA_UI.refreshAuth();
       }
-      if (window.SONORA_UI && typeof window.SONORA_UI.updateTicketBadge === "function") {
-        window.SONORA_UI.updateTicketBadge();
-      } else if (typeof updateTicketBadge === "function") {
-        updateTicketBadge();
-      } else if (window.SONORA_UI && typeof window.SONORA_UI.refreshBadges === "function") {
-        window.SONORA_UI.refreshBadges();
+      if (window.SONORA_AUTH && typeof window.SONORA_AUTH.updateTicketBadge === "function") {
+        window.SONORA_AUTH.updateTicketBadge();
       }
 
       if (successBannerEl) {
@@ -662,12 +658,8 @@
         if (window.SONORA_UI && typeof window.SONORA_UI.refreshAuth === "function") {
           window.SONORA_UI.refreshAuth();
         }
-        if (window.SONORA_UI && typeof window.SONORA_UI.updateTicketBadge === "function") {
-          window.SONORA_UI.updateTicketBadge();
-        } else if (typeof updateTicketBadge === "function") {
-          updateTicketBadge();
-        } else if (window.SONORA_UI && typeof window.SONORA_UI.refreshBadges === "function") {
-          window.SONORA_UI.refreshBadges();
+        if (window.SONORA_AUTH && typeof window.SONORA_AUTH.updateTicketBadge === "function") {
+          window.SONORA_AUTH.updateTicketBadge();
         }
         resetFormValidation(signInForm, signInBanner, signInSuccess);
         resetFormValidation(signUpForm, signUpBanner, signUpSuccess);

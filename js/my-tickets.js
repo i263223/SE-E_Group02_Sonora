@@ -19,17 +19,6 @@
      Constants & Storage Keys
      ========================================================================= */
 
-  const KEYS = {
-    USER: "sonora_user",
-    CART: "sonora_cart"
-  };
-
-  function resolveTicketsKey() {
-    return (window.SONORA_UI && typeof window.SONORA_UI.getTicketsKey === "function")
-      ? window.SONORA_UI.getTicketsKey()
-      : (typeof getTicketsKey === "function" ? getTicketsKey() : null);
-  }
-
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
   /* =========================================================================
@@ -232,6 +221,12 @@
      Sign Out
      ========================================================================= */
 
+  function refreshTicketBadge() {
+    if (window.SONORA_AUTH && typeof window.SONORA_AUTH.updateTicketBadge === "function") {
+      window.SONORA_AUTH.updateTicketBadge();
+    }
+  }
+
   function isLoggedIn() {
     return Boolean(window.SONORA_AUTH && window.SONORA_AUTH.isLoggedIn());
   }
@@ -244,7 +239,7 @@
       if (window.SONORA_AUTH && typeof window.SONORA_AUTH.logoutUser === "function") {
         window.SONORA_AUTH.logoutUser();
       } else {
-        window.localStorage.removeItem(KEYS.USER);
+        window.localStorage.removeItem("sonora_user");
         window.localStorage.removeItem("currentUser");
         window.localStorage.removeItem("isLoggedIn");
         window.localStorage.removeItem("user");
@@ -252,13 +247,7 @@
       if (window.SONORA_UI && typeof window.SONORA_UI.refreshAuth === "function") {
         window.SONORA_UI.refreshAuth();
       }
-      if (window.SONORA_UI && typeof window.SONORA_UI.updateTicketBadge === "function") {
-        window.SONORA_UI.updateTicketBadge();
-      } else if (typeof updateTicketBadge === "function") {
-        updateTicketBadge();
-      } else if (window.SONORA_UI && typeof window.SONORA_UI.refreshBadges === "function") {
-        window.SONORA_UI.refreshBadges();
-      }
+      refreshTicketBadge();
       window.location.href = "login.html";
     });
   }
@@ -388,13 +377,7 @@
     tickets = SAMPLE_TICKETS.map(t => normalizeTicket(Object.assign({}, t)));
     window.SONORA_AUTH.saveUserTickets(tickets);
     renderAll();
-    if (window.SONORA_UI && typeof window.SONORA_UI.updateTicketBadge === "function") {
-      window.SONORA_UI.updateTicketBadge();
-    } else if (typeof updateTicketBadge === "function") {
-      updateTicketBadge();
-    } else if (window.SONORA_UI && typeof window.SONORA_UI.refreshBadges === "function") {
-      window.SONORA_UI.refreshBadges();
-    }
+    refreshTicketBadge();
   }
 
   /* =========================================================================
@@ -814,6 +797,7 @@
         if (window.SONORA_AUTH && typeof window.SONORA_AUTH.saveUserTickets === "function") {
           window.SONORA_AUTH.saveUserTickets(tickets);
         }
+        refreshTicketBadge();
       }
 
       /* Show success state */
@@ -897,13 +881,7 @@
     });
 
     /* Keep navbar badge in sync */
-    if (window.SONORA_UI && typeof window.SONORA_UI.updateTicketBadge === "function") {
-      window.SONORA_UI.updateTicketBadge();
-    } else if (typeof updateTicketBadge === "function") {
-      updateTicketBadge();
-    } else if (window.SONORA_UI && typeof window.SONORA_UI.refreshBadges === "function") {
-      window.SONORA_UI.refreshBadges();
-    }
+    refreshTicketBadge();
   }
 
   document.addEventListener("DOMContentLoaded", init);

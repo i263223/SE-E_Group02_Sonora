@@ -1,19 +1,31 @@
 /**
  * SONORA — Live Concert Tickets
- * Client-side Account, Tickets & Saved Concerts Store (js/auth.js)
- * Exposes window.SonoraAuth using localStorage with zero hardcoded dummy tickets.
- * Newly registered accounts start completely empty (0 tickets, 0 saved concerts).
+ * Shared Client-Side Authentication, Tickets & Saved Concerts Helper (js/auth.js)
+ *
+ * Storage schema:
+ *  - sonora_users: Array of { name, email, password, tickets: [], saved: [], createdAt }
+ *  - sonora_current_user: Active session object { name, email, keepSignedIn, signedInAt }
+ * Newly registered accounts start with no tickets or saved concerts.
  */
 
 (function () {
   "use strict";
 
   const STORAGE_KEYS = {
+    USERS: "sonora_users",
+    CURRENT_USER: "sonora_current_user",
     USER: "sonora_user",
     ACCOUNTS: "sonora_accounts",
     CART: "sonora_cart",
     SAVED_GUEST: "savedEvents"
   };
+
+  const LEGACY_SESSION_KEYS = [
+    "sonora_user",
+    "currentUser",
+    "isLoggedIn",
+    "user"
+  ];
 
   const LEGACY_DUMMY_TICKET_IDS = new Set([
     "TKT-9F3A-2026",
@@ -22,6 +34,10 @@
     "TKT-B72F-2026",
     "TKT-C8E0-2026"
   ]);
+
+  function normalizeEmail(email) {
+    return String(email || "").trim().toLowerCase();
+  }
 
   function readJson(key, fallback) {
     try {
@@ -35,611 +51,415 @@
   function writeJson(key, value) {
     try {
       window.localStorage.setItem(key, JSON.stringify(value));
+      return true;
     } catch (_) {
-      // Ignore storage quota errors
+      return false;
     }
   }
 
-  function normalizeEmail(email) {
-    return String(email || "").trim().toLowerCase();
-  }
-
-  function formatNameFromEmail(email) {
-    const localPart = String(email || "").split("@")[0] || "Fan";
-    return localPart
-      .replace(/[._-]+/g, " ")
-      .trim()
-      .replace(/\b\w/g, (char) => char.toUpperCase());
-  }
-
-  function getUserIdentifier(user) {
-    if (!user) return "";
-    if (typeof user === "string") {
-      return user.trim().toLowerCase().replace(/\s+/g, "_");
+  function normalizeUserRecord(user) {
+    if (!user || typeof user !== "object") {
+      return null;
     }
     const email = normalizeEmail(user.email);
-    if (email) return email;
-    if (user.name && typeof user.name === "string" && user.name.trim()) {
-      return user.name.trim().toLowerCase().replace(/\s+/g, "_");
+    if (!email) {
+      return null;
     }
-    return "";
+    return {
+      name: String(user.name || "").trim() || email.split("@")[0],
+      email: email,
+      password: typeof user.password === "string" ? user.password : "",
+      tickets: Array.isArray(user.tickets) ? user.tickets : [],
+      saved: Array.isArray(user.saved) ? user.saved : [],
+      createdAt: user.createdAt || new Date().toISOString()
+    };
   }
 
+  /**
+   * Returns all registered users from localStorage under sonora_users.
+   */
+  function getUsers() {
+    const raw = readJson(STORAGE_KEYS.USERS, []);
+    if (!Array.isArray(raw)) {
+      return [];
+    }
+    return raw.map(normalizeUserRecord).filter(Boolean);
+  }
+
+  /**
+   * Persists the registered users array to localStorage under sonora_users.
+   */
+  function saveUsers(users) {
+    const sanitized = Array.isArray(users)
+      ? users.map(normalizeUserRecord).filter(Boolean)
+      : [];
+    return writeJson(STORAGE_KEYS.USERS, sanitized);
+  }
+
+  /**
+   * Finds a registered user by email (case-insensitive).
+   */
+  function findUserByEmail(email) {
+    const target = normalizeEmail(email);
+    if (!target) {
+      return null;
+    }
+    return getUsers().find((u) => u.email === target) || null;
+  }
+
+  /**
+   * Returns the active logged-in user record from sonora_users based on sonora_current_user,
+   * or null if no valid session exists.
+   */
   function getCurrentUser() {
-    const raw = window.localStorage.getItem(STORAGE_KEYS.USER);
-    if (raw) {
-      try {
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === "object" && (parsed.email || parsed.name)) {
-          return parsed;
-        }
-        if (typeof parsed === "string" && parsed.trim()) {
-          return {
-            email: parsed.includes("@") ? normalizeEmail(parsed) : "",
-            name: parsed.trim()
-          };
-        }
-      } catch (_) {
-        if (raw.trim()) {
-          return {
-            email: raw.includes("@") ? normalizeEmail(raw) : "",
-            name: raw.trim()
-          };
-        }
-      }
+    const raw = readJson(STORAGE_KEYS.CURRENT_USER, null);
+    if (!raw) {
+      return null;
+    }
+    const email =
+      typeof raw === "string"
+        ? normalizeEmail(raw)
+        : normalizeEmail(raw.email);
+
+    if (!email) {
+      return null;
     }
 
-    for (const fallbackKey of ["currentUser", "user"]) {
-      const fallbackRaw = window.localStorage.getItem(fallbackKey);
-      if (!fallbackRaw) continue;
-      try {
-        const parsed = JSON.parse(fallbackRaw);
-        if (parsed && typeof parsed === "object" && (parsed.email || parsed.name)) {
-          return parsed;
-        }
-        if (typeof parsed === "string" && parsed.trim()) {
-          return {
-            email: parsed.includes("@") ? normalizeEmail(parsed) : "",
-            name: parsed.trim()
-          };
-        }
-      } catch (_) {
-        if (fallbackRaw.trim()) {
-          return {
-            email: fallbackRaw.includes("@") ? normalizeEmail(fallbackRaw) : "",
-            name: fallbackRaw.trim()
-          };
-        }
-      }
-    }
-
-    return null;
+    return findUserByEmail(email);
   }
 
   function isLoggedIn() {
     return getCurrentUser() !== null;
   }
 
-  function getTicketsKey(userOverride) {
-    const id = getUserIdentifier(userOverride || getCurrentUser());
-    return id ? `sonora_tickets_${id}` : null;
-  }
-
-  function getSavedKey(userOverride) {
-    const id = getUserIdentifier(userOverride || getCurrentUser());
-    return id ? `sonora_saved_${id}` : null;
-  }
-
-  function getAccounts() {
-    const accounts = readJson(STORAGE_KEYS.ACCOUNTS, []);
-    return Array.isArray(accounts) ? accounts : [];
-  }
-
-  function findAccountByEmail(email) {
-    const normalized = normalizeEmail(email);
-    if (!normalized) return null;
-    return getAccounts().find((acc) => acc && normalizeEmail(acc.email) === normalized) || null;
-  }
-
-  function upsertAccountRecord(accountData) {
-    const normalized = normalizeEmail(accountData && accountData.email);
-    if (!normalized) return null;
-
-    const accounts = getAccounts();
-    const existing = findAccountByEmail(normalized);
-    const updated = {
-      name: (accountData.name || (existing && existing.name) || formatNameFromEmail(normalized)).trim(),
-      email: normalized,
-      createdAt: (existing && existing.createdAt) || new Date().toISOString(),
-      tickets: Array.isArray(accountData.tickets)
-        ? accountData.tickets
-        : (existing && Array.isArray(existing.tickets) ? existing.tickets : []),
-      saved: Array.isArray(accountData.saved)
-        ? accountData.saved
-        : (existing && Array.isArray(existing.saved) ? existing.saved : [])
-    };
-
-    const nextAccounts = accounts.filter((acc) => acc && normalizeEmail(acc.email) !== normalized);
-    nextAccounts.push(updated);
-    writeJson(STORAGE_KEYS.ACCOUNTS, nextAccounts);
-    return updated;
+  function setCurrentSession(user, keepSignedIn) {
+    return writeJson(STORAGE_KEYS.CURRENT_USER, {
+      name: user.name,
+      email: user.email,
+      keepSignedIn: Boolean(keepSignedIn),
+      signedInAt: new Date().toISOString()
+    });
   }
 
   /**
-   * Resolves a concert from js/data.js (SONORA_DATA) by concertId.
+   * Registers a new user in sonora_users and starts a session in sonora_current_user.
+   * Rejects duplicate emails.
    */
-  function buildConcertDetails(concertId) {
-    if (!concertId || typeof SONORA_DATA === "undefined") {
-      return null;
-    }
+  function registerUser({ name, email, password }) {
+    const cleanName = String(name || "").trim();
+    const cleanEmail = normalizeEmail(email);
+    const rawPassword = String(password || "");
 
-    const concert =
-      typeof SONORA_DATA.getConcertById === "function"
-        ? SONORA_DATA.getConcertById(concertId)
-        : null;
-    if (!concert) {
-      return null;
-    }
-
-    const lineup =
-      typeof SONORA_DATA.getConcertLineup === "function"
-        ? SONORA_DATA.getConcertLineup(concert)
-        : [];
-    const primaryArtist =
-      typeof SONORA_DATA.getArtistById === "function"
-        ? SONORA_DATA.getArtistById(concert.artistId)
-        : null;
-    const artistName =
-      lineup.length > 1
-        ? lineup.map((a) => a.name).join(", ")
-        : (primaryArtist ? primaryArtist.name : "Featured Artist");
-
-    const venue =
-      typeof SONORA_DATA.getVenueById === "function"
-        ? SONORA_DATA.getVenueById(concert.venueId)
-        : null;
-
-    const venueName = venue ? venue.name : concert.city || "Sonora Arena";
-    const cityName = (venue && venue.city) || concert.city || "";
-    const venueLabel = cityName ? `${venueName}, ${cityName}` : venueName;
-
-    const parsedDate = concert.date ? new Date(concert.date) : null;
-    const validDate = parsedDate && !Number.isNaN(parsedDate.getTime());
-
-    const dateLabel = validDate
-      ? parsedDate.toLocaleDateString("en-US", {
-          weekday: "short",
-          month: "short",
-          day: "numeric",
-          year: "numeric"
-        })
-      : "Date TBA";
-
-    const timeLabel =
-      concert.time ||
-      (validDate
-        ? parsedDate.toLocaleTimeString("en-US", {
-            hour: "numeric",
-            minute: "2-digit",
-            hour12: true
-          })
-        : "8:00 PM");
-
-    const fallbackRaw =
-      typeof SONORA_DATA.getConcertBannerFallback === "function"
-        ? SONORA_DATA.getConcertBannerFallback(concert)
-        : "images/coachella.jpg";
-
-    return {
-      concertId: concert.id,
-      title: concert.title,
-      artist: artistName,
-      venue: venueName,
-      city: cityName,
-      venueLabel,
-      date: concert.date,
-      dateLabel,
-      timeLabel,
-      genre: concert.genre || "Live Music",
-      price: Number(concert.price) || 0,
-      image: concert.banner || concert.image || "images/coachella.jpg",
-      bannerFallback: fallbackRaw
-    };
-  }
-
-  function isDummyTicket(ticket) {
-    if (!ticket || typeof ticket !== "object") return false;
-    if (ticket.id && LEGACY_DUMMY_TICKET_IDS.has(String(ticket.id))) {
-      return true;
-    }
-    return false;
-  }
-
-  function enrichTicketWithCatalog(ticket) {
-    if (!ticket || typeof ticket !== "object") return ticket;
-    const copy = Object.assign({}, ticket);
-    const catalog = copy.concertId ? buildConcertDetails(copy.concertId) : null;
-
-    if (catalog) {
-      copy.concertId = catalog.concertId;
-      copy.title = catalog.title;
-      copy.concertTitle = catalog.title;
-      copy.artist = catalog.artist;
-      copy.artistName = catalog.artist;
-      copy.date = copy.date || catalog.date;
-      copy.dateLabel = copy.dateLabel || catalog.dateLabel;
-      copy.timeLabel = copy.timeLabel || catalog.timeLabel;
-      copy.venue = catalog.venue;
-      copy.city = catalog.city;
-      copy.venueLabel = catalog.venueLabel;
-      if (typeof copy.priceEach !== "number" || Number.isNaN(copy.priceEach)) {
-        copy.priceEach = catalog.price;
-      }
-    }
-
-    copy.currency = "$";
-    copy.quantity = Number(copy.quantity) > 0 ? Number(copy.quantity) : 1;
-    return copy;
-  }
-
-  function getTickets() {
-    const user = getCurrentUser();
-    const key = getTicketsKey(user);
-    if (!key) {
-      return [];
-    }
-
-    const stored = readJson(key, null);
-    let list = Array.isArray(stored) ? stored : null;
-
-    if (!list && user && user.email) {
-      const account = findAccountByEmail(user.email);
-      list = account && Array.isArray(account.tickets) ? account.tickets : [];
-    }
-
-    if (!Array.isArray(list)) {
-      list = [];
-    }
-
-    const cleaned = list
-      .filter((t) => t && typeof t === "object" && !isDummyTicket(t))
-      .map(enrichTicketWithCatalog);
-
-    if (stored !== null && cleaned.length !== list.length) {
-      writeJson(key, cleaned);
-    }
-
-    return cleaned;
-  }
-
-  function saveTickets(ticketList) {
-    const user = getCurrentUser();
-    const key = getTicketsKey(user);
-    if (!key) {
-      return [];
-    }
-
-    const cleanList = (Array.isArray(ticketList) ? ticketList : [])
-      .filter((t) => t && typeof t === "object" && !isDummyTicket(t))
-      .map(enrichTicketWithCatalog);
-
-    writeJson(key, cleanList);
-
-    if (user && user.email) {
-      upsertAccountRecord({
-        name: user.name,
-        email: user.email,
-        tickets: cleanList
-      });
-    }
-
-    notifyBadgeUpdate();
-    return cleanList;
-  }
-
-  function addTickets(newTickets) {
-    const incoming = (Array.isArray(newTickets) ? newTickets : [newTickets])
-      .filter(Boolean)
-      .map(enrichTicketWithCatalog);
-    if (!incoming.length) {
-      return getTickets();
-    }
-
-    const existing = getTickets();
-    return saveTickets(existing.concat(incoming));
-  }
-
-  function addTicket(ticket) {
-    return addTickets([ticket]);
-  }
-
-  function getTicketCount() {
-    if (!isLoggedIn()) {
-      return 0;
-    }
-    const tickets = getTickets();
-    return tickets.reduce((total, item) => {
-      const qty =
-        item && typeof item.quantity === "number" && item.quantity > 0
-          ? item.quantity
-          : 1;
-      return total + qty;
-    }, 0);
-  }
-
-  function resolveSavedEntry(rawItem, index) {
-    const eventId =
-      typeof rawItem === "string"
-        ? rawItem
-        : rawItem && typeof rawItem === "object"
-          ? rawItem.eventId || rawItem.concertId || rawItem.id
-          : null;
-
-    if (!eventId || /^sav-00\d+$/.test(String(eventId))) {
-      return null;
-    }
-
-    const cleanId = String(eventId).replace(/^sav-/, "");
-    const catalog = buildConcertDetails(cleanId);
-
-    if (catalog) {
+    if (!cleanName || cleanName.length < 2) {
       return {
-        id: `sav-${catalog.concertId}`,
-        eventId: catalog.concertId,
-        concertId: catalog.concertId,
-        title: catalog.title,
-        artist: catalog.artist,
-        venue: catalog.venue,
-        city: catalog.city || null,
-        dateLabel: catalog.dateLabel,
-        timeLabel: catalog.timeLabel,
-        isoDate: catalog.date,
-        genre: catalog.genre,
-        priceFrom: catalog.price,
-        currency: "$",
-        status: "Get Tickets",
-        image: catalog.image.startsWith("../") ? catalog.image : `../${catalog.image}`,
-        fallbackImage: catalog.bannerFallback.startsWith("../")
-          ? catalog.bannerFallback
-          : `../${catalog.bannerFallback}`,
-        savedAt:
-          (rawItem && typeof rawItem === "object" && rawItem.savedAt) ||
-          new Date(Date.now() - index * 1000).toISOString()
+        ok: false,
+        field: "name",
+        error: "Enter your full name (at least 2 characters)."
       };
     }
 
-    if (rawItem && typeof rawItem === "object" && rawItem.title) {
-      return Object.assign({}, rawItem, { currency: "$" });
+    if (!cleanEmail) {
+      return {
+        ok: false,
+        field: "email",
+        error: "Email is required."
+      };
     }
-    return null;
+
+    if (rawPassword.length < 6) {
+      return {
+        ok: false,
+        field: "password",
+        error: "Password must be at least 6 characters."
+      };
+    }
+
+    const users = getUsers();
+    const exists = users.some((u) => u.email === cleanEmail);
+    if (exists) {
+      return {
+        ok: false,
+        field: "email",
+        error: "An account with this email already exists. Please sign in instead."
+      };
+    }
+
+    const newUser = {
+      name: cleanName,
+      email: cleanEmail,
+      password: rawPassword,
+      tickets: [],
+      saved: [],
+      createdAt: new Date().toISOString()
+    };
+
+    users.push(newUser);
+    saveUsers(users);
+    setCurrentSession(newUser, true);
+
+    return { ok: true, user: newUser };
   }
 
-  function getSavedConcerts() {
-    const user = getCurrentUser();
-    const key = getSavedKey(user);
+  /**
+   * Validates email and password against sonora_users and starts a session in sonora_current_user.
+   */
+  function loginUser({ email, password, keepSignedIn }) {
+    const cleanEmail = normalizeEmail(email);
+    const rawPassword = String(password || "");
 
-    if (!key) {
-      const guestIds = readJson(STORAGE_KEYS.SAVED_GUEST, []);
-      return (Array.isArray(guestIds) ? guestIds : [])
-        .map((id, idx) => resolveSavedEntry(id, idx))
-        .filter(Boolean);
+    const user = findUserByEmail(cleanEmail);
+    if (!user) {
+      return {
+        ok: false,
+        field: "email",
+        error: "No account found with this email address."
+      };
     }
 
-    let stored = readJson(key, null);
-    if (!Array.isArray(stored) && user && user.email) {
-      const account = findAccountByEmail(user.email);
-      stored = account && Array.isArray(account.saved) ? account.saved : [];
+    if (user.password !== rawPassword) {
+      return {
+        ok: false,
+        field: "password",
+        error: "Incorrect password. Please try again."
+      };
     }
 
-    const list = Array.isArray(stored) ? stored : [];
-    return list.map((item, idx) => resolveSavedEntry(item, idx)).filter(Boolean);
+    setCurrentSession(user, keepSignedIn);
+    return { ok: true, user: user };
   }
 
-  function saveSavedConcerts(savedList) {
-    const user = getCurrentUser();
-    const clean = (Array.isArray(savedList) ? savedList : [])
-      .map((item, idx) => resolveSavedEntry(item, idx))
-      .filter(Boolean);
-
-    const key = getSavedKey(user);
-    if (!key) {
-      const ids = clean.map((c) => c.eventId || c.concertId).filter(Boolean);
-      writeJson(STORAGE_KEYS.SAVED_GUEST, ids);
-      return clean;
-    }
-
-    writeJson(key, clean);
-    writeJson(
-      STORAGE_KEYS.SAVED_GUEST,
-      clean.map((c) => c.eventId || c.concertId).filter(Boolean)
-    );
-
-    if (user && user.email) {
-      upsertAccountRecord({
-        name: user.name,
-        email: user.email,
-        saved: clean
+  /**
+   * Clears the active session from localStorage.
+   */
+  function logoutUser() {
+    try {
+      window.localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
+      LEGACY_SESSION_KEYS.forEach((key) => {
+        window.localStorage.removeItem(key);
       });
+    } catch (_) {
+      // Ignore storage errors
+    }
+  }
+
+  /**
+   * Updates the currently logged-in user record inside sonora_users.
+   */
+  function updateCurrentUser(updater) {
+    const current = getCurrentUser();
+    if (!current || typeof updater !== "function") {
+      return null;
     }
 
-    return clean;
-  }
-
-  function isConcertSaved(concertId) {
-    const cleanId = String(concertId || "").replace(/^sav-/, "");
-    return getSavedConcerts().some(
-      (c) => String(c.eventId || c.concertId || "") === cleanId
-    );
-  }
-
-  function saveConcert(concertIdOrObj) {
-    const rawId =
-      typeof concertIdOrObj === "string"
-        ? concertIdOrObj
-        : concertIdOrObj && (concertIdOrObj.eventId || concertIdOrObj.concertId || concertIdOrObj.id);
-    const cleanId = String(rawId || "").replace(/^sav-/, "");
-    if (!cleanId) return getSavedConcerts();
-
-    const current = getSavedConcerts();
-    if (current.some((c) => String(c.eventId || c.concertId) === cleanId)) {
-      return current;
+    const users = getUsers();
+    const idx = users.findIndex((u) => u.email === current.email);
+    if (idx === -1) {
+      return null;
     }
 
-    const entry = resolveSavedEntry(
-      typeof concertIdOrObj === "object"
-        ? Object.assign({}, concertIdOrObj, { eventId: cleanId, savedAt: new Date().toISOString() })
-        : { eventId: cleanId, savedAt: new Date().toISOString() },
-      0
-    );
-    if (!entry) return current;
+    const updated = normalizeUserRecord(updater(Object.assign({}, users[idx])));
+    if (!updated) {
+      return null;
+    }
 
-    return saveSavedConcerts([entry].concat(current));
+    users[idx] = updated;
+    saveUsers(users);
+    return updated;
   }
 
-  function removeSavedConcert(concertId) {
-    const cleanId = String(concertId || "").replace(/^sav-/, "");
-    const filtered = getSavedConcerts().filter(
-      (c) =>
-        String(c.eventId || "") !== cleanId &&
-        String(c.concertId || "") !== cleanId &&
-        String(c.id || "") !== String(concertId)
-    );
-    return saveSavedConcerts(filtered);
+  function getUserTickets() {
+    const user = getCurrentUser();
+    return user && Array.isArray(user.tickets)
+      ? user.tickets.filter((ticket) => !ticket || !LEGACY_DUMMY_TICKET_IDS.has(String(ticket.id))).slice()
+      : [];
   }
 
-  function toggleSavedConcert(concertId) {
-    if (isConcertSaved(concertId)) {
-      removeSavedConcert(concertId);
+  function getTicketTime(ticket) {
+    if (!ticket || typeof ticket !== "object") {
+      return NaN;
+    }
+    const dateValue = ticket.date || ticket.isoDate;
+    if (dateValue) {
+      const parsed = new Date(dateValue).getTime();
+      if (!Number.isNaN(parsed)) {
+        return parsed;
+      }
+    }
+    if (ticket.dateLabel) {
+      const dateTimeStr = ticket.timeLabel
+        ? `${ticket.dateLabel} ${ticket.timeLabel}`
+        : ticket.dateLabel;
+      const parsedWithTime = new Date(dateTimeStr).getTime();
+      if (!Number.isNaN(parsedWithTime)) {
+        return parsedWithTime;
+      }
+      const parsedDateOnly = new Date(ticket.dateLabel).getTime();
+      if (!Number.isNaN(parsedDateOnly)) {
+        return parsedDateOnly;
+      }
+    }
+    return NaN;
+  }
+
+  function isUpcomingTicket(ticket) {
+    if (!ticket || typeof ticket !== "object") {
       return false;
     }
-    saveConcert(concertId);
-    return true;
+    const time = getTicketTime(ticket);
+    return Number.isNaN(time) || time >= Date.now();
   }
 
-  function register(fullName, email) {
-    const cleanEmail = normalizeEmail(email);
-    const cleanName = String(fullName || "").trim() || formatNameFromEmail(cleanEmail);
-
-    const existing = findAccountByEmail(cleanEmail);
-    const account = existing
-      ? upsertAccountRecord({ name: cleanName, email: cleanEmail })
-      : upsertAccountRecord({
-          name: cleanName,
-          email: cleanEmail,
-          tickets: [],
-          saved: []
-        });
-
-    if (!existing) {
-      writeJson(getTicketsKey({ email: cleanEmail }), []);
-      writeJson(getSavedKey({ email: cleanEmail }), []);
-      writeJson(STORAGE_KEYS.SAVED_GUEST, []);
+  /**
+   * Returns the number of upcoming tickets for the active user,
+   * matching the "Upcoming" tab count on my-tickets.html.
+   * Returns 0 if nobody is logged in.
+   */
+  function getTicketCount() {
+    if (!getCurrentUser()) {
+      return 0;
     }
-
-    const userPayload = {
-      name: account ? account.name : cleanName,
-      email: cleanEmail,
-      keepSignedIn: true,
-      signedInAt: new Date().toISOString()
-    };
-
-    writeJson(STORAGE_KEYS.USER, userPayload);
-    syncSavedEventsForCurrentUser();
-    notifyAuthAndBadges();
-    return userPayload;
+    return getUserTickets().filter(isUpcomingTicket).length;
   }
 
-  function login(email, keepSignedIn) {
-    const cleanEmail = normalizeEmail(email);
-    const existing = findAccountByEmail(cleanEmail);
-    const resolvedName = existing ? existing.name : formatNameFromEmail(cleanEmail);
-
-    if (!existing) {
-      upsertAccountRecord({
-        name: resolvedName,
-        email: cleanEmail,
-        tickets: [],
-        saved: []
-      });
-      if (!readJson(getTicketsKey({ email: cleanEmail }), null)) {
-        writeJson(getTicketsKey({ email: cleanEmail }), []);
-      }
-      if (!readJson(getSavedKey({ email: cleanEmail }), null)) {
-        writeJson(getSavedKey({ email: cleanEmail }), []);
-      }
-    }
-
-    const userPayload = {
-      name: resolvedName,
-      email: cleanEmail,
-      keepSignedIn: Boolean(keepSignedIn),
-      signedInAt: new Date().toISOString()
-    };
-
-    writeJson(STORAGE_KEYS.USER, userPayload);
-    syncSavedEventsForCurrentUser();
-    notifyAuthAndBadges();
-    return userPayload;
-  }
-
-  function syncSavedEventsForCurrentUser() {
-    const user = getCurrentUser();
-    if (!user) {
-      writeJson(STORAGE_KEYS.SAVED_GUEST, []);
+  /**
+   * Updates all [data-sonora-ticket-badge] elements from getTicketCount()
+   * and hides the badge when the count is 0 or no user is logged in.
+   */
+  function updateTicketBadge() {
+    const badges = document.querySelectorAll("[data-sonora-ticket-badge]");
+    if (!badges.length) {
       return;
     }
-    const saved = getSavedConcerts();
-    writeJson(
-      STORAGE_KEYS.SAVED_GUEST,
-      saved.map((c) => c.eventId || c.concertId).filter(Boolean)
-    );
+
+    const count = getTicketCount();
+
+    badges.forEach((badge) => {
+      if (count > 0) {
+        badge.textContent = count > 99 ? "99+" : String(count);
+        badge.classList.remove("d-none");
+        badge.setAttribute("aria-label", `${count} upcoming tickets`);
+      } else {
+        badge.textContent = "";
+        badge.classList.add("d-none");
+        badge.removeAttribute("aria-label");
+      }
+    });
   }
 
-  function signOut() {
-    window.localStorage.removeItem(STORAGE_KEYS.USER);
-    window.localStorage.removeItem("currentUser");
-    window.localStorage.removeItem("isLoggedIn");
-    window.localStorage.removeItem("user");
-    writeJson(STORAGE_KEYS.SAVED_GUEST, []);
-    notifyAuthAndBadges();
+  function saveUserTickets(ticketsArray) {
+    const nextTickets = Array.isArray(ticketsArray)
+      ? ticketsArray.filter((ticket) => !ticket || !LEGACY_DUMMY_TICKET_IDS.has(String(ticket.id)))
+      : [];
+    const updated = updateCurrentUser((user) => {
+      user.tickets = nextTickets;
+      return user;
+    });
+    return Boolean(updated);
   }
 
-  function notifyBadgeUpdate() {
-    if (window.SONORA_UI && typeof window.SONORA_UI.updateTicketBadge === "function") {
-      window.SONORA_UI.updateTicketBadge();
-    } else if (typeof window.updateTicketBadge === "function") {
-      window.updateTicketBadge();
-    }
+  function addUserTickets(newTickets) {
+    const items = Array.isArray(newTickets) ? newTickets : [];
+    const updated = updateCurrentUser((user) => {
+      user.tickets = user.tickets.concat(items);
+      return user;
+    });
+    return updated ? updated.tickets : null;
   }
 
-  function notifyAuthAndBadges() {
-    if (window.SONORA_UI && typeof window.SONORA_UI.refreshAuth === "function") {
-      window.SONORA_UI.refreshAuth();
-    }
-    notifyBadgeUpdate();
+  function getUserSaved() {
+    const user = getCurrentUser();
+    return user && Array.isArray(user.saved) ? user.saved.slice() : [];
   }
+
+  function saveUserSaved(savedArray) {
+    const nextSaved = Array.isArray(savedArray) ? savedArray : [];
+    const updated = updateCurrentUser((user) => {
+      user.saved = nextSaved;
+      return user;
+    });
+    return Boolean(updated);
+  }
+
+  function getTicketsKey() {
+    return getCurrentUser() ? STORAGE_KEYS.USERS : null;
+  }
+
+  function getSavedKey() {
+    return getCurrentUser() ? STORAGE_KEYS.USERS : null;
+  }
+
+  const ticketList = () => getUserTickets();
+  const saveTicketList = (items) => {
+    saveUserTickets(items);
+    return getUserTickets();
+  };
+  const addTicketList = (items) => addUserTickets(Array.isArray(items) ? items : [items]) || [];
+  const savedList = () => getUserSaved();
+  const saveSavedList = (items) => {
+    saveUserSaved(items);
+    return getUserSaved();
+  };
+
+  window.SONORA_AUTH = {
+    STORAGE_KEYS: STORAGE_KEYS,
+    getUsers: getUsers,
+    saveUsers: saveUsers,
+    findUserByEmail: findUserByEmail,
+    getCurrentUser: getCurrentUser,
+    isLoggedIn: isLoggedIn,
+    registerUser: registerUser,
+    loginUser: loginUser,
+    logoutUser: logoutUser,
+    getUserTickets: getUserTickets,
+    getTicketCount: getTicketCount,
+    updateTicketBadge: updateTicketBadge,
+    saveUserTickets: saveUserTickets,
+    addUserTickets: addUserTickets,
+    getUserSaved: getUserSaved,
+    saveUserSaved: saveUserSaved
+  };
 
   window.SonoraAuth = {
-    STORAGE_KEYS,
-    getCurrentUser,
-    isLoggedIn,
-    getTicketsKey,
-    getSavedKey,
-    findAccountByEmail,
-    register,
-    login,
-    signOut,
-    buildConcertDetails,
-    getTickets,
-    saveTickets,
-    addTicket,
-    addTickets,
-    getTicketCount,
-    getSavedConcerts,
-    saveSavedConcerts,
-    saveConcert,
-    removeSavedConcert,
-    toggleSavedConcert,
-    isConcertSaved
+    STORAGE_KEYS: STORAGE_KEYS,
+    getCurrentUser: getCurrentUser,
+    isLoggedIn: isLoggedIn,
+    getTicketsKey: getTicketsKey,
+    getSavedKey: getSavedKey,
+    register: (name, email) => {
+      const existing = findUserByEmail(email);
+      if (existing) {
+        setCurrentSession(existing, true);
+        return getCurrentUser();
+      }
+      const result = registerUser({ name, email, password: "" });
+      return result.ok ? result.user : null;
+    },
+    login: (email, keepSignedIn) => {
+      const user = findUserByEmail(email);
+      if (!user) return null;
+      setCurrentSession(user, keepSignedIn);
+      return user;
+    },
+    signOut: logoutUser,
+    getTickets: ticketList,
+    saveTickets: saveTicketList,
+    addTicket: (ticket) => addTicketList([ticket]),
+    addTickets: addTicketList,
+    getTicketCount: getTicketCount,
+    getSavedConcerts: savedList,
+    saveSavedConcerts: saveSavedList,
+    saveConcert: (concert) => saveUserSaved(getUserSaved().concat([concert])) && getUserSaved(),
+    removeSavedConcert: (id) => saveUserSaved(getUserSaved().filter((item) => item.id !== id)) && getUserSaved(),
+    toggleSavedConcert: (concert) => {
+      const id = typeof concert === "string" ? concert : concert && concert.id;
+      const saved = getUserSaved();
+      const exists = saved.some((item) => item && item.id === id);
+      saveUserSaved(exists ? saved.filter((item) => item.id !== id) : saved.concat([concert]));
+      return !exists;
+    },
+    isConcertSaved: (id) => getUserSaved().some((item) => item && item.id === id)
   };
+
+  window.getTicketCount = getTicketCount;
+  window.updateTicketBadge = updateTicketBadge;
 })();

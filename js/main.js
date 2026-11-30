@@ -11,8 +11,9 @@
   "use strict";
 
   const STORAGE_KEYS = {
-    USER: "sonora_user",
-    TICKETS: "sonora_tickets",
+    USER: "sonora_current_user",
+    USERS: "sonora_users",
+    LEGACY_USER: "sonora_user",
     CART: "sonora_cart"
   };
 
@@ -112,6 +113,9 @@
    * Primary key written by login.html is STORAGE_KEYS.USER ("sonora_user").
    */
   function getCurrentUser() {
+    if (window.SONORA_AUTH && typeof window.SONORA_AUTH.getCurrentUser === "function") {
+      return window.SONORA_AUTH.getCurrentUser();
+    }
     if (window.SonoraAuth && typeof window.SonoraAuth.getCurrentUser === "function") {
       return window.SonoraAuth.getCurrentUser();
     }
@@ -120,139 +124,32 @@
     if (raw) {
       try {
         const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === "object") {
-          return parsed;
-        }
-        if (typeof parsed === "string" && parsed.trim().length > 0) {
-          return {
-            email: parsed.includes("@") ? parsed.trim().toLowerCase() : "",
-            name: parsed.trim()
-          };
-        }
-      } catch (_) {
-        if (raw.trim().length > 0) {
-          return {
-            email: raw.includes("@") ? raw.trim().toLowerCase() : "",
-            name: raw.trim()
-          };
-        }
-      }
-    }
-
-    // Fallbacks for alternative session keys
-    for (const key of ["currentUser", "user"]) {
-      const fallbackRaw = window.localStorage.getItem(key);
-      if (fallbackRaw) {
-        try {
-          const parsed = JSON.parse(fallbackRaw);
-          if (parsed && typeof parsed === "object" && (parsed.email || parsed.name)) {
+        const email =
+          typeof parsed === "string"
+            ? parsed.trim().toLowerCase()
+            : parsed && typeof parsed === "object" && parsed.email
+              ? String(parsed.email).trim().toLowerCase()
+              : "";
+        if (email) {
+          const users = readStorageJson(STORAGE_KEYS.USERS, []);
+          if (Array.isArray(users)) {
+            const matched = users.find(
+              (u) => u && String(u.email || "").trim().toLowerCase() === email
+            );
+            if (matched) {
+              return matched;
+            }
+          }
+          if (parsed && typeof parsed === "object") {
             return parsed;
           }
-          if (typeof parsed === "string" && parsed.trim()) {
-            return {
-              email: parsed.includes("@") ? parsed.trim().toLowerCase() : "",
-              name: parsed.trim()
-            };
-          }
-        } catch (_) {
-          if (fallbackRaw.trim()) {
-            return {
-              email: fallbackRaw.includes("@") ? fallbackRaw.trim().toLowerCase() : "",
-              name: fallbackRaw.trim()
-            };
-          }
         }
+      } catch (_) {
+        // Ignore malformed session
       }
     }
 
     return null;
-  }
-
-  /**
-   * Returns a per-user tickets storage key such as "sonora_tickets_" + user.email (lowercased),
-   * or null if nobody is signed in.
-   */
-  function getTicketsKey() {
-    if (window.SonoraAuth && typeof window.SonoraAuth.getTicketsKey === "function") {
-      return window.SonoraAuth.getTicketsKey();
-    }
-
-    const user = getCurrentUser();
-    if (!user) {
-      return null;
-    }
-
-    const email = (
-      user.email ||
-      (typeof user === "string" && user.includes("@") ? user : "")
-    ).trim().toLowerCase();
-
-    if (email) {
-      return `sonora_tickets_${email}`;
-    }
-
-    if (user.name && typeof user.name === "string" && user.name.trim()) {
-      return `sonora_tickets_${user.name.trim().toLowerCase().replace(/\s+/g, "_")}`;
-    }
-
-    return null;
-  }
-
-  /**
-   * Cleans up any legacy global "sonora_tickets" key without importing dummy sample tickets.
-   */
-  function migrateGlobalTickets() {
-    const oldRaw = window.localStorage.getItem("sonora_tickets");
-    if (!oldRaw) {
-      return;
-    }
-    const userTicketsKey = getTicketsKey();
-    if (!userTicketsKey) {
-      return;
-    }
-
-    const dummyIds = new Set([
-      "TKT-9F3A-2026",
-      "TKT-4C10-2026",
-      "TKT-A3D1-2026",
-      "TKT-B72F-2026",
-      "TKT-C8E0-2026"
-    ]);
-
-    try {
-      const oldTickets = JSON.parse(oldRaw);
-      const realOldTickets = Array.isArray(oldTickets)
-        ? oldTickets.filter((t) => t && (!t.id || !dummyIds.has(String(t.id))))
-        : [];
-      if (realOldTickets.length > 0) {
-        let userTickets = [];
-        try {
-          const userRaw = window.localStorage.getItem(userTicketsKey);
-          userTickets = userRaw ? JSON.parse(userRaw) : [];
-          if (!Array.isArray(userTickets)) {
-            userTickets = [];
-          }
-        } catch (_) {
-          userTickets = [];
-        }
-
-        const existingIds = new Set(
-          userTickets.map((t) => (t && t.id ? String(t.id) : null)).filter(Boolean)
-        );
-
-        realOldTickets.forEach((ticket) => {
-          if (ticket && (!ticket.id || !existingIds.has(String(ticket.id)))) {
-            userTickets.push(ticket);
-          }
-        });
-
-        window.localStorage.setItem(userTicketsKey, JSON.stringify(userTickets));
-      }
-    } catch (_) {
-      // Ignore corrupted legacy data
-    }
-
-    window.localStorage.removeItem("sonora_tickets");
   }
 
   /**
@@ -303,29 +200,31 @@
     const signOutBtn = document.getElementById("sonoraSignOutBtn");
     if (signOutBtn) {
       signOutBtn.addEventListener("click", () => {
-        if (window.SonoraAuth && typeof window.SonoraAuth.signOut === "function") {
+        if (window.SONORA_AUTH && typeof window.SONORA_AUTH.logoutUser === "function") {
+          window.SONORA_AUTH.logoutUser();
+        } else if (window.SonoraAuth && typeof window.SonoraAuth.signOut === "function") {
           window.SonoraAuth.signOut();
         } else {
           window.localStorage.removeItem(STORAGE_KEYS.USER);
+          window.localStorage.removeItem(STORAGE_KEYS.LEGACY_USER);
           window.localStorage.removeItem("currentUser");
           window.localStorage.removeItem("isLoggedIn");
           window.localStorage.removeItem("user");
-          syncAuthButtons();
-          updateTicketBadge();
         }
+        syncAuthButtons();
+        updateTicketBadge();
       });
     }
   }
 
   /**
-   * Updates all [data-sonora-ticket-badge] elements to show the logged-in user's
-   * real ticket count, or 0 when empty or logged out.
+   * Delegates ticket badge updates to the shared SONORA_AUTH helper; otherwise falls back to stored tickets.
    */
   function updateTicketBadge() {
-    const badges = document.querySelectorAll("[data-sonora-ticket-badge]");
-    if (!badges.length) {
-      return;
+    if (window.SONORA_AUTH && typeof window.SONORA_AUTH.updateTicketBadge === "function") {
+      window.SONORA_AUTH.updateTicketBadge();
     }
+
 
     let totalCount = 0;
     if (window.SonoraAuth && typeof window.SonoraAuth.getTicketCount === "function") {
@@ -353,9 +252,6 @@
     });
   }
 
-  // Alias for backward compatibility
-  const updateBadgeCounters = updateTicketBadge;
-
   /**
    * Escapes HTML special characters to safely render user-supplied strings.
    */
@@ -381,44 +277,46 @@
   function initSonoraSharedUI() {
     highlightActiveNavLink();
     initQuickSearch();
-    migrateGlobalTickets();
     syncAuthButtons();
     updateTicketBadge();
     updateFooterYear();
   }
 
-  // Expose public helpers so subpages can read user keys, refresh session, or badge counts dynamically
+  // Expose public helpers so subpages can refresh session or badge counts dynamically
   window.SONORA_UI = {
     refreshAuth: syncAuthButtons,
     refreshBadges: updateTicketBadge,
     updateTicketBadge: updateTicketBadge,
     getCurrentUser: getCurrentUser,
-    getTicketsKey: getTicketsKey,
-    migrateGlobalTickets: migrateGlobalTickets,
     getPagePath: getPagePath,
     isUserLoggedIn: isUserLoggedIn,
     STORAGE_KEYS: STORAGE_KEYS
   };
 
   window.getCurrentUser = getCurrentUser;
-  window.getTicketsKey = getTicketsKey;
   window.updateTicketBadge = updateTicketBadge;
 
   document.addEventListener("DOMContentLoaded", initSonoraSharedUI);
 
+  // Refresh auth UI and ticket badge when restored from browser bfcache
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) {
+      syncAuthButtons();
+      updateTicketBadge();
+    }
+  });
+
   // Sync UI if localStorage changes in another tab
   window.addEventListener("storage", (event) => {
-    const userTicketsKey = getTicketsKey();
     if (
       !event.key ||
       event.key === STORAGE_KEYS.USER ||
+      event.key === STORAGE_KEYS.USERS ||
+      event.key === STORAGE_KEYS.LEGACY_USER ||
       event.key === "currentUser" ||
       event.key === "isLoggedIn" ||
-      event.key === "user" ||
-      event.key === "sonora_tickets" ||
-      (userTicketsKey && event.key === userTicketsKey)
+      event.key === "user"
     ) {
-      migrateGlobalTickets();
       syncAuthButtons();
       updateTicketBadge();
     }

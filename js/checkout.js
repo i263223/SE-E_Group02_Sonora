@@ -494,7 +494,7 @@
         if (raw && raw.trim().length > 0) return true;
       }
     }
-    }
+    
     return false;
   }
 

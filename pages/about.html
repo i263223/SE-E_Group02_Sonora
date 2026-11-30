@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>About Us &amp; Ticket Guarantee | SONORA — Live Concert Tickets</title>
-  <meta name="description" content="Learn about SONORA's mission to make live concerts in Pakistan easy and safe to book. Read our ticket guarantee, refund policy, and cancellation promise." />
+  <meta name="description" content="Learn about SONORA's mission to make live concerts effortless, transparent, and 100% verified. Read our Ticket Guarantee, refund policy, and cancellation promise." />
 
   <!-- Bootstrap 5 CSS (no jQuery) -->
   <link
@@ -22,7 +22,7 @@
 <body>
 
   <!-- ============================================================
-       Sticky Top Navigation Bar (copied exactly from _template.html)
+       Sticky Top Navigation Bar
        ============================================================ -->
   <header class="sticky-top">
     <nav class="navbar navbar-expand-lg sonora-navbar" aria-label="Primary navigation">
@@ -159,48 +159,70 @@
   <main class="py-5">
     <div class="container">
 
-      <!-- ── Section 1: Hero ──────────────────────────────────────── -->
+      <!-- ── Section 1: Hero & Mission ────────────────────────────── -->
       <section class="about-hero sonora-surface p-4 p-md-5 mb-5" aria-labelledby="aboutHeading">
         <div class="row g-4 align-items-center">
           <div class="col-12 col-lg-7">
             <span class="sonora-tag mb-3">About SONORA</span>
-            <h1 id="aboutHeading" class="display-5 mb-3">About Us</h1>
-            <h2 class="h4 about-mission-label mb-2">Our Mission</h2>
+            <h1 id="aboutHeading" class="display-5 fw-bold mb-3">
+              Where Live Music Meets Effortless Access.
+            </h1>
+            <h2 class="h5 about-mission-label mb-2">Our Mission</h2>
             <p class="about-mission-text mb-4">
-              SONORA was founded with one goal: to make attending live concerts in Pakistan easy,
-              affordable, and completely safe to book. We connect music fans across the country
-              with their favourite international and local artists — from Islamabad to Karachi —
-              through a secure, fully digital ticketing experience backed by our iron-clad
-              Ticket Guarantee.
+              Great nights shouldn't start with a stressful checkout. SONORA brings stadium
+              headliners, late-night club sets, and underground indie gigs into one sleek
+              platform—giving you instant digital passes, crystal-clear pricing, and guaranteed
+              entry from the moment doors open to the final encore.
             </p>
-            <!-- Primary pill "Browse Events" links to events.html as required -->
-            <a href="events.html" class="btn btn-sonora-pill btn-sonora-primary px-4">
-              Browse Events
-            </a>
+
+            <!-- Quick Trust Pills -->
+            <div class="d-flex flex-wrap gap-2 mb-4">
+              <span class="badge rounded-pill px-3 py-2 fw-normal" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);">
+                ✓ 100% Verified Digital Passes
+              </span>
+              <span class="badge rounded-pill px-3 py-2 fw-normal" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);">
+                ✓ Instant QR Gate Entry
+              </span>
+              <span class="badge rounded-pill px-3 py-2 fw-normal" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);">
+                ✓ Automated Cancellation Refunds
+              </span>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="d-flex flex-wrap gap-3">
+              <a href="events.html" class="btn btn-sonora-pill btn-sonora-primary px-4">
+                Browse Events
+              </a>
+              <a href="venues.html" class="btn btn-sonora-pill btn-sonora-outline px-4">
+                Explore Venues
+              </a>
+            </div>
           </div>
 
-          <!-- Decorative icon panel (right column, hides on small screens) -->
-          <div class="col-12 col-lg-5 d-flex justify-content-center" aria-hidden="true">
+          <!-- SONORA Logo panel -->
+          <div class="col-12 col-lg-5 d-flex justify-content-center">
             <div class="about-hero-graphic">
-              <svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" fill="none"
-                   viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.2">
-                <path stroke-linecap="round" stroke-linejoin="round"
-                      d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
-              </svg>
+              <img
+                src="../images/logo.svg"
+                alt="SONORA Logo"
+                width="110"
+                height="110"
+                style="object-fit: contain;"
+              />
             </div>
           </div>
         </div>
       </section>
 
-      <!-- ── Section 2: Stats ("For more details") ─────────────────── -->
+      <!-- ── Section 2: Stats ("SONORA by the Numbers") ─────────────── -->
       <section class="mb-5" aria-labelledby="statsHeading">
         <div class="mb-4">
-          <span class="sonora-tag mb-2">For more details</span>
+          <span class="sonora-tag mb-2">Platform Impact</span>
           <h2 id="statsHeading" class="h3 mb-1">SONORA by the Numbers</h2>
-          <p class="text-muted-sonora small mb-0">Growing the live music scene across Pakistan and beyond.</p>
+          <p class="text-muted-sonora small mb-0">Powering sold-out nights and emerging artists across the live music scene.</p>
         </div>
 
-        <!-- Stat cards injected by about.js; fallback shown if JS fails -->
+        <!-- Stat cards injected by about.js -->
         <div
           id="aboutStatsGrid"
           class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3"
@@ -209,7 +231,6 @@
           <!-- JS renders cards here -->
         </div>
 
-        <!-- Fallback: shown only when JS cannot render (noscript) -->
         <noscript>
           <div class="sonora-surface p-4 text-center">
             <p class="text-muted-sonora mb-0">
@@ -218,7 +239,6 @@
           </div>
         </noscript>
 
-        <!-- JS-driven fallback message (hidden by default, shown if renderStats fails) -->
         <div id="aboutStatsFallback" class="sonora-surface p-4 text-center d-none" role="status">
           <p class="text-muted-sonora mb-0">
             Statistics are temporarily unavailable — please refresh the page.
@@ -226,13 +246,67 @@
         </div>
       </section>
 
-      <!-- ── Section 3: Ticket Guarantee Tabs ─────────────────────── -->
+      <!-- ── Section 3: Why Choose SONORA (3 Pillars) ──────────────── -->
+      <section class="mb-5" aria-labelledby="pillarsHeading">
+        <div class="mb-4">
+          <span class="sonora-tag mb-2">Why SONORA</span>
+          <h2 id="pillarsHeading" class="h3 mb-1">Built for Fans &amp; Live Event Organizers</h2>
+          <p class="text-muted-sonora small mb-0">Every feature is engineered around speed, security, and fair access.</p>
+        </div>
+
+        <div class="row row-cols-1 row-cols-md-3 g-3">
+          <div class="col">
+            <article class="sonora-surface p-4 h-100">
+              <div class="mb-3" style="color: var(--sonora-accent, #e63946);">
+                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                </svg>
+              </div>
+              <h3 class="h5 mb-2">Anti-Scalp QR Passes</h3>
+              <p class="text-muted-sonora small mb-0">
+                Each ticket is cryptographically bound to your account with dynamic gate verification—zero counterfeit risk at the door.
+              </p>
+            </article>
+          </div>
+
+          <div class="col">
+            <article class="sonora-surface p-4 h-100">
+              <div class="mb-3" style="color: var(--sonora-accent, #e63946);">
+                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+              </div>
+              <h3 class="h5 mb-2">Checkout in Under 30 Seconds</h3>
+              <p class="text-muted-sonora small mb-0">
+                Pick your tier, lock your seats, and get your digital pass inside My Tickets immediately—with upfront pricing and no surprise checkout fees.
+              </p>
+            </article>
+          </div>
+
+          <div class="col">
+            <article class="sonora-surface p-4 h-100">
+              <div class="mb-3" style="color: var(--sonora-accent, #e63946);">
+                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              </div>
+              <h3 class="h5 mb-2">Direct Artist &amp; Venue Partnerships</h3>
+              <p class="text-muted-sonora small mb-0">
+                We partner directly with independent promoters, iconic venues, and global touring acts to bring world-class sound straight to fans.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Section 4: Ticket Guarantee Tabs ─────────────────────── -->
       <section class="sonora-surface p-4 p-md-5 mb-5" aria-labelledby="guaranteeHeading">
         <div class="mb-4">
-          <span class="sonora-tag mb-2">Get our Tickets</span>
-          <h2 id="guaranteeHeading" class="h3 mb-1">Ticket Guarantee</h2>
+          <span class="sonora-tag mb-2">Buyer Protection</span>
+          <h2 id="guaranteeHeading" class="h3 mb-1">SONORA Ticket Guarantee</h2>
           <p class="text-muted-sonora small mb-0">
-            Every ticket sold on SONORA is protected by our three-part guarantee.
+            Every ticket sold on SONORA is protected from checkout to encore by our three-part promise.
           </p>
         </div>
 
@@ -260,19 +334,22 @@
         </div>
       </section>
 
-      <!-- ── Section 4: Closing Call to Action ─────────────────────── -->
+      <!-- ── Section 5: Closing Call to Action ─────────────────────── -->
       <section class="about-cta sonora-surface p-4 p-md-5 text-center" aria-labelledby="ctaHeading">
-        <h2 id="ctaHeading" class="h3 mb-2">Still have questions?</h2>
-        <p class="text-muted-sonora mb-4 mx-auto" style="max-width: 36rem;">
-          Browse our frequently asked questions or reach our Islamabad support team directly —
-          we're here to make your concert experience seamless.
+        <span class="sonora-tag mb-2">Need a Hand?</span>
+        <h2 id="ctaHeading" class="h3 mb-2">Still have questions—or hosting a show?</h2>
+        <p class="text-muted-sonora mb-4 mx-auto" style="max-width: 38rem;">
+          Browse answers on refunds and gate entry, reach our 24/7 support desk, or list your own live event on SONORA.
         </p>
         <div class="d-flex flex-wrap justify-content-center gap-3">
           <a href="faq.html" class="btn btn-sonora-pill btn-sonora-outline px-4">
             View FAQs
           </a>
           <a href="contact.html" class="btn btn-sonora-pill btn-sonora-primary px-4">
-            Contact Us
+            Contact Support
+          </a>
+          <a href="host.html" class="btn btn-sonora-pill btn-sonora-outline px-4">
+            Host an Event
           </a>
         </div>
       </section>
@@ -281,7 +358,7 @@
   </main>
 
   <!-- ============================================================
-       Matching Dark Footer (copied exactly from _template.html)
+       Matching Dark Footer
        ============================================================ -->
   <footer class="sonora-footer">
     <div class="container">
@@ -312,9 +389,8 @@
             <li><a href="contact.html">Contact</a></li>
           </ul>
 
-          <!-- AI Image Disclosure Placeholder -->
           <div class="sonora-ai-disclosure w-100 text-lg-end" role="note">
-            AI Image Disclosure Placeholder: Promotional artist, venue, and concert imagery used on this site may include AI-generated visuals created for academic prototype demonstration.
+            Promotional artist, venue, and concert imagery displayed on this platform may include AI-generated visuals created for academic prototype demonstration.
           </div>
         </div>
       </div>

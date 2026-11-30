@@ -112,6 +112,10 @@
    * Primary key written by login.html is STORAGE_KEYS.USER ("sonora_user").
    */
   function getCurrentUser() {
+    if (window.SonoraAuth && typeof window.SonoraAuth.getCurrentUser === "function") {
+      return window.SonoraAuth.getCurrentUser();
+    }
+
     const raw = window.localStorage.getItem(STORAGE_KEYS.USER);
     if (raw) {
       try {
@@ -169,6 +173,10 @@
    * or null if nobody is signed in.
    */
   function getTicketsKey() {
+    if (window.SonoraAuth && typeof window.SonoraAuth.getTicketsKey === "function") {
+      return window.SonoraAuth.getTicketsKey();
+    }
+
     const user = getCurrentUser();
     if (!user) {
       return null;
@@ -191,9 +199,7 @@
   }
 
   /**
-   * One-time migration: if the old global tickets key ("sonora_tickets") exists,
-   * moves its tickets into the current user's per-user key on their sign-in,
-   * then deletes the old key.
+   * Cleans up any legacy global "sonora_tickets" key without importing dummy sample tickets.
    */
   function migrateGlobalTickets() {
     const oldRaw = window.localStorage.getItem("sonora_tickets");
@@ -205,9 +211,20 @@
       return;
     }
 
+    const dummyIds = new Set([
+      "TKT-9F3A-2026",
+      "TKT-4C10-2026",
+      "TKT-A3D1-2026",
+      "TKT-B72F-2026",
+      "TKT-C8E0-2026"
+    ]);
+
     try {
       const oldTickets = JSON.parse(oldRaw);
-      if (Array.isArray(oldTickets) && oldTickets.length > 0) {
+      const realOldTickets = Array.isArray(oldTickets)
+        ? oldTickets.filter((t) => t && (!t.id || !dummyIds.has(String(t.id))))
+        : [];
+      if (realOldTickets.length > 0) {
         let userTickets = [];
         try {
           const userRaw = window.localStorage.getItem(userTicketsKey);
@@ -223,7 +240,7 @@
           userTickets.map((t) => (t && t.id ? String(t.id) : null)).filter(Boolean)
         );
 
-        oldTickets.forEach((ticket) => {
+        realOldTickets.forEach((ticket) => {
           if (ticket && (!ticket.id || !existingIds.has(String(ticket.id)))) {
             userTickets.push(ticket);
           }
@@ -286,20 +303,23 @@
     const signOutBtn = document.getElementById("sonoraSignOutBtn");
     if (signOutBtn) {
       signOutBtn.addEventListener("click", () => {
-        window.localStorage.removeItem(STORAGE_KEYS.USER);
-        window.localStorage.removeItem("currentUser");
-        window.localStorage.removeItem("isLoggedIn");
-        window.localStorage.removeItem("user");
-        syncAuthButtons();
-        updateTicketBadge();
+        if (window.SonoraAuth && typeof window.SonoraAuth.signOut === "function") {
+          window.SonoraAuth.signOut();
+        } else {
+          window.localStorage.removeItem(STORAGE_KEYS.USER);
+          window.localStorage.removeItem("currentUser");
+          window.localStorage.removeItem("isLoggedIn");
+          window.localStorage.removeItem("user");
+          syncAuthButtons();
+          updateTicketBadge();
+        }
       });
     }
   }
 
   /**
-   * Updates all [data-sonora-ticket-badge] elements.
-   * Hides the badge and shows nothing when no user is signed in,
-   * and otherwise counts tickets in that user's key.
+   * Updates all [data-sonora-ticket-badge] elements to show the logged-in user's
+   * real ticket count, or 0 when empty or logged out.
    */
   function updateTicketBadge() {
     const badges = document.querySelectorAll("[data-sonora-ticket-badge]");
@@ -307,42 +327,29 @@
       return;
     }
 
-    const ticketsKey = getTicketsKey();
-    if (!ticketsKey) {
-      badges.forEach((badge) => {
-        badge.textContent = "";
-        badge.classList.add("d-none");
-        badge.removeAttribute("aria-label");
-      });
-      return;
+    let totalCount = 0;
+    if (window.SonoraAuth && typeof window.SonoraAuth.getTicketCount === "function") {
+      totalCount = window.SonoraAuth.getTicketCount();
+    } else {
+      const ticketsKey = getTicketsKey();
+      if (ticketsKey) {
+        const tickets = readStorageJson(ticketsKey, []);
+        if (Array.isArray(tickets)) {
+          totalCount = tickets.reduce((total, item) => {
+            const qty =
+              item && typeof item.quantity === "number" && item.quantity > 0
+                ? item.quantity
+                : 1;
+            return total + qty;
+          }, 0);
+        }
+      }
     }
 
-    const tickets = readStorageJson(ticketsKey, []);
-    const sumQuantity = (list) => {
-      if (!Array.isArray(list)) {
-        return 0;
-      }
-      return list.reduce((total, item) => {
-        const qty =
-          item && typeof item.quantity === "number" && item.quantity > 0
-            ? item.quantity
-            : 1;
-        return total + qty;
-      }, 0);
-    };
-
-    const totalCount = sumQuantity(tickets);
-
     badges.forEach((badge) => {
-      if (totalCount > 0) {
-        badge.textContent = totalCount > 99 ? "99+" : String(totalCount);
-        badge.classList.remove("d-none");
-        badge.setAttribute("aria-label", `${totalCount} tickets`);
-      } else {
-        badge.textContent = "";
-        badge.classList.add("d-none");
-        badge.removeAttribute("aria-label");
-      }
+      badge.textContent = totalCount > 99 ? "99+" : String(totalCount);
+      badge.classList.remove("d-none");
+      badge.setAttribute("aria-label", `${totalCount} ${totalCount === 1 ? "ticket" : "tickets"}`);
     });
   }
 

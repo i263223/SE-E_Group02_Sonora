@@ -450,8 +450,18 @@
     /**
      * Complete Login / Sign Up, persist session & redirect to my-tickets.html
      */
-    function completeAuthentication(userPayload, successBannerEl, messageText, submitBtn) {
-      writeJsonStorage(USER_STORAGE_KEY, userPayload);
+    function completeAuthentication(userPayload, successBannerEl, messageText, submitBtn, isNewSignUp) {
+      if (window.SonoraAuth) {
+        if (isNewSignUp && typeof window.SonoraAuth.register === "function") {
+          window.SonoraAuth.register(userPayload.name, userPayload.email);
+        } else if (typeof window.SonoraAuth.login === "function") {
+          window.SonoraAuth.login(userPayload.email, userPayload.keepSignedIn);
+        } else {
+          writeJsonStorage(USER_STORAGE_KEY, userPayload);
+        }
+      } else {
+        writeJsonStorage(USER_STORAGE_KEY, userPayload);
+      }
 
       if (window.SONORA_UI && typeof window.SONORA_UI.migrateGlobalTickets === "function") {
         window.SONORA_UI.migrateGlobalTickets();
@@ -546,7 +556,8 @@
         },
         signInSuccess,
         `Welcome back, ${resolvedName}! Opening your tickets...`,
-        submitBtn
+        submitBtn,
+        false
       );
     });
 
@@ -603,7 +614,8 @@
         },
         signUpSuccess,
         `Account created! Welcome to SONORA, ${fullName}. Opening your tickets...`,
-        submitBtn
+        submitBtn,
+        true
       );
     });
 
@@ -666,10 +678,14 @@
         if (redirectTimerId) {
           window.clearTimeout(redirectTimerId);
         }
-        window.localStorage.removeItem(USER_STORAGE_KEY);
-        window.localStorage.removeItem("currentUser");
-        window.localStorage.removeItem("isLoggedIn");
-        window.localStorage.removeItem("user");
+        if (window.SonoraAuth && typeof window.SonoraAuth.signOut === "function") {
+          window.SonoraAuth.signOut();
+        } else {
+          window.localStorage.removeItem(USER_STORAGE_KEY);
+          window.localStorage.removeItem("currentUser");
+          window.localStorage.removeItem("isLoggedIn");
+          window.localStorage.removeItem("user");
+        }
         if (window.SONORA_UI && typeof window.SONORA_UI.refreshAuth === "function") {
           window.SONORA_UI.refreshAuth();
         }

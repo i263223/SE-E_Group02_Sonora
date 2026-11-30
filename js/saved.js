@@ -191,58 +191,43 @@
     return Boolean(window.SONORA_AUTH && window.SONORA_AUTH.isLoggedIn());
   }
 
+ function hydrateSavedItem(item, index) {
+    const id = typeof item === "string" ? item : item && (item.eventId || item.id);
+    if (!id) return null;
+
+    if (item && typeof item === "object" && item.title && item.dateLabel) {
+      return normalizeSavedConcert(item);
+    }
+
+    const catalogConcert =
+      typeof SONORA_DATA !== "undefined" && typeof SONORA_DATA.getConcertById === "function"
+        ? SONORA_DATA.getConcertById(id)
+        : null;
+
+    if (catalogConcert) {
+      return mapCatalogConcertToSaved(catalogConcert, index);
+    }
+
+    return item && typeof item === "object" ? normalizeSavedConcert(item) : null;
+  }
+
   function loadSaved() {
-    if (window.SONORA_AUTH && typeof window.SONORA_AUTH.getUserSaved === "function") {
-      savedConcerts = window.SONORA_AUTH.getUserSaved().map(normalizeSavedConcert);
-      return;
+    let rawList = [];
+
+    if (window.SONORA_AUTH && typeof window.SONORA_AUTH.getUserSaved === "function" && isLoggedIn()) {
+      rawList = window.SONORA_AUTH.getUserSaved();
+    } else if (window.SonoraAuth && typeof window.SonoraAuth.getSavedConcerts === "function" && isLoggedIn()) {
+      rawList = window.SonoraAuth.getSavedConcerts();
+    } else {
+      rawList = readJson(KEYS.SAVED_EVENTS, []);
     }
-    if (window.SonoraAuth && typeof window.SonoraAuth.getSavedConcerts === "function") {
-      savedConcerts = window.SonoraAuth.getSavedConcerts().map(normalizeSavedConcert);
-      return;
-    }
 
-    const partnerRaw =
-      readJson(KEYS.SAVED_EVENTS, null) ??
-      readJson("sonora_wishlist", null) ??
-      readJson("wishlist", null);
+    savedConcerts = (Array.isArray(rawList) ? rawList : [])
+      .map((item, idx) => hydrateSavedItem(item, idx))
+      .filter(Boolean);
 
-    const rawStored = window.SONORA_AUTH.getUserSaved();
-    const cleanStored = Array.isArray(rawStored)
-      ? rawStored
-          .filter(item => item && typeof item === "object" && !/^sav-00\d+$/.test(item.id || ""))
-          .map(normalizeSavedConcert)
-      : [];
-
-    if (Array.isArray(partnerRaw) && partnerRaw.length > 0) {
-      const ids = extractEventIds(partnerRaw);
-      const existingMap = new Map(
-        cleanStored.map(item => [item.eventId || item.id, item])
-      );
-
-      savedConcerts = ids
-        .map((id, idx) => {
-          if (existingMap.has(id)) return existingMap.get(id);
-          const catalogConcert = typeof SONORA_DATA !== "undefined"
-            ? SONORA_DATA.getConcertById(id)
-            : null;
-          return catalogConcert ? mapCatalogConcertToSaved(catalogConcert, idx) : null;
-        })
-        .filter(Boolean);
-
+    if (isLoggedIn() && window.SONORA_AUTH && typeof window.SONORA_AUTH.saveUserSaved === "function") {
       window.SONORA_AUTH.saveUserSaved(savedConcerts);
-      return;
-    }
-
-    if (Array.isArray(partnerRaw) && partnerRaw.length === 0) {
-      savedConcerts = [];
-      window.SONORA_AUTH.saveUserSaved([]);
-      return;
-    }
-
-    savedConcerts = cleanStored;
-    if (JSON.stringify(cleanStored) !== JSON.stringify(rawStored)) {
-      window.SONORA_AUTH.saveUserSaved(savedConcerts);
-    }
     }
   }
 

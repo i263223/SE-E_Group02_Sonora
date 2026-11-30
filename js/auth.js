@@ -419,7 +419,7 @@
     saveUserSaved: saveUserSaved
   };
 
-  window.SonoraAuth = {
+ window.SonoraAuth = {
     STORAGE_KEYS: STORAGE_KEYS,
     getCurrentUser: getCurrentUser,
     isLoggedIn: isLoggedIn,
@@ -448,16 +448,34 @@
     getTicketCount: getTicketCount,
     getSavedConcerts: savedList,
     saveSavedConcerts: saveSavedList,
-    saveConcert: (concert) => saveUserSaved(getUserSaved().concat([concert])) && getUserSaved(),
-    removeSavedConcert: (id) => saveUserSaved(getUserSaved().filter((item) => item.id !== id)) && getUserSaved(),
+    saveConcert: (concert) => {
+      const id = typeof concert === "string" ? concert : concert && concert.id;
+      if (!id) return getUserSaved();
+      const obj = typeof concert === "object" && concert !== null ? concert : { id };
+      const current = getUserSaved().filter((item) => (typeof item === "string" ? item : item && item.id) !== id);
+      saveUserSaved(current.concat([obj]));
+      return getUserSaved();
+    },
+    removeSavedConcert: (id) => {
+      saveUserSaved(getUserSaved().filter((item) => (typeof item === "string" ? item : item && item.id) !== id));
+      return getUserSaved();
+    },
     toggleSavedConcert: (concert) => {
       const id = typeof concert === "string" ? concert : concert && concert.id;
+      if (!id) return false;
       const saved = getUserSaved();
-      const exists = saved.some((item) => item && item.id === id);
-      saveUserSaved(exists ? saved.filter((item) => item.id !== id) : saved.concat([concert]));
+      const exists = saved.some((item) => (typeof item === "string" ? item : item && item.id) === id);
+      const obj = typeof concert === "object" && concert !== null ? concert : { id };
+      saveUserSaved(
+        exists
+          ? saved.filter((item) => (typeof item === "string" ? item : item && item.id) !== id)
+          : saved.concat([obj])
+      );
       return !exists;
     },
-    isConcertSaved: (id) => getUserSaved().some((item) => item && item.id === id)
+    isConcertSaved: (id) => {
+      return getUserSaved().some((item) => (typeof item === "string" ? item : item && item.id) === id);
+    }
   };
 
   window.getTicketCount = getTicketCount;

@@ -658,3 +658,10 @@ a:hover {
   color: var(--sonora-accent);
   transform: translateX(4px);
 }
+
+.sonora-ai-disclosure {
+  width: fit-content !important;
+  display: inline-block;
+  margin-left: auto;
+  padding: 10px 18px;
+}

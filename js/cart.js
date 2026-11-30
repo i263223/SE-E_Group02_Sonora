@@ -461,12 +461,53 @@
     renderOrderSummary(normalizedItems);
   }
 
+  function isUserLoggedIn() {
+    const candidateKeys = [
+      (window.SONORA_UI && window.SONORA_UI.STORAGE_KEYS && window.SONORA_UI.STORAGE_KEYS.USER) || "sonora_user",
+      "currentUser",
+      "isLoggedIn",
+      "user"
+    ];
+
+    for (const key of candidateKeys) {
+      try {
+        const raw = window.localStorage.getItem(key);
+        if (!raw) continue;
+        if (raw === "true") return true;
+        const parsed = JSON.parse(raw);
+        if (typeof parsed === "string" && parsed.trim().length > 0) return true;
+        if (typeof parsed === "boolean" && parsed) return true;
+        if (parsed && typeof parsed === "object" && (parsed.name || parsed.email || parsed.token || parsed.isLoggedIn)) {
+          return true;
+        }
+      } catch (_) {
+        if (raw && raw.trim().length > 0) return true;
+      }
+    }
+    return false;
+  }
+
   function initCartPage() {
     if (!elements.cartItemsList) {
       return;
     }
 
     renderCart();
+
+    if (elements.proceedCheckoutBtn) {
+      elements.proceedCheckoutBtn.addEventListener("click", (event) => {
+        const rawCart = readCart();
+        if (!rawCart.length) {
+          event.preventDefault();
+          return;
+        }
+        if (!isUserLoggedIn()) {
+          event.preventDefault();
+          alert("Please sign in or create an account to proceed to checkout.");
+          window.location.href = "login.html?redirect=checkout.html";
+        }
+      });
+    }
 
     if (elements.clearCartBtn) {
       elements.clearCartBtn.addEventListener("click", () => {

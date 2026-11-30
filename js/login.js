@@ -468,16 +468,21 @@
         successBannerEl.hidden = false;
       }
 
+      const urlParams = new URLSearchParams(window.location.search);
+      const redirectTarget = urlParams.get("redirect") || urlParams.get("returnUrl") || "my-tickets.html";
+
       if (submitBtn) {
         submitBtn.disabled = true;
-        submitBtn.textContent = "Redirecting to My Tickets...";
+        submitBtn.textContent = redirectTarget.includes("checkout")
+          ? "Redirecting to Checkout..."
+          : "Redirecting...";
       }
 
       if (redirectTimerId) {
         window.clearTimeout(redirectTimerId);
       }
       redirectTimerId = window.setTimeout(() => {
-        window.location.href = "my-tickets.html";
+        window.location.href = redirectTarget;
       }, REDIRECT_DELAY_MS);
     }
 
@@ -602,6 +607,13 @@
       const user = getStoredUser();
 
       if (user) {
+        const urlParams = new URLSearchParams(window.location.search);
+        const redirectTarget = urlParams.get("redirect") || urlParams.get("returnUrl");
+        if (redirectTarget) {
+          window.location.href = redirectTarget;
+          return;
+        }
+
         if (tabsContainer) {
           tabsContainer.hidden = true;
         }
@@ -667,12 +679,12 @@
         const clickedLink = event.target.closest("a");
         if (clickedLink) {
           const href = clickedLink.getAttribute("href") || "";
-          if (href.includes("signin.html")) {
-            event.preventDefault();
-            switchTab("signin", true);
-          } else if (href.includes("signup.html")) {
+          if (href.includes("#signup") || href.includes("signup.html")) {
             event.preventDefault();
             switchTab("signup", true);
+          } else if (href.includes("login.html") || href.includes("signin.html")) {
+            event.preventDefault();
+            switchTab("signin", true);
           }
           return;
         }

@@ -493,9 +493,12 @@
     const customerName = elements.fullName.value.trim();
     const customerEmail = elements.email.value.trim();
 
-    const ticketsKey = getStorageKey("TICKETS", "sonora_tickets");
+    const ticketsKey =
+      (window.SONORA_UI && typeof window.SONORA_UI.getTicketsKey === "function")
+        ? window.SONORA_UI.getTicketsKey()
+        : (typeof getTicketsKey === "function" ? getTicketsKey() : null);
     const cartKey = getStorageKey("CART", "sonora_cart");
-    const existingTickets = readStorageArray(ticketsKey);
+    const existingTickets = ticketsKey ? readStorageArray(ticketsKey) : [];
 
     const newTickets = state.items.map((item, idx) => {
       const qty = Number(item.quantity) > 0 ? Number(item.quantity) : 1;
@@ -557,10 +560,18 @@
     });
 
     const updatedTickets = existingTickets.concat(newTickets);
-    window.localStorage.setItem(ticketsKey, JSON.stringify(updatedTickets));
+    if (ticketsKey) {
+      window.localStorage.setItem(ticketsKey, JSON.stringify(updatedTickets));
+    }
     window.localStorage.setItem(cartKey, JSON.stringify([]));
 
-    if (window.SONORA_UI && typeof window.SONORA_UI.refreshBadges === "function") {
+    if (window.SONORA_UI && typeof window.SONORA_UI.updateTicketBadge === "function") {
+      window.SONORA_UI.updateTicketBadge();
+    } else if (typeof updateTicketBadge === "function") {
+      updateTicketBadge();
+    } else if (window.updateTicketBadge) {
+      window.updateTicketBadge();
+    } else if (window.SONORA_UI && typeof window.SONORA_UI.refreshBadges === "function") {
       window.SONORA_UI.refreshBadges();
     }
 

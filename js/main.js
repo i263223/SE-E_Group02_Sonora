@@ -107,6 +107,145 @@
   }
 
   /**
+   * Returns the currently signed-in user object from localStorage,
+   * or null if nobody is signed in.
+   * Primary key written by login.html is STORAGE_KEYS.USER ("sonora_user").
+   */
+  function getCurrentUser() {
+    const raw = window.localStorage.getItem(STORAGE_KEYS.USER);
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          return parsed;
+        }
+        if (typeof parsed === "string" && parsed.trim().length > 0) {
+          return {
+            email: parsed.includes("@") ? parsed.trim().toLowerCase() : "",
+            name: parsed.trim()
+          };
+        }
+      } catch (_) {
+        if (raw.trim().length > 0) {
+          return {
+            email: raw.includes("@") ? raw.trim().toLowerCase() : "",
+            name: raw.trim()
+          };
+        }
+      }
+    }
+
+    // Fallbacks for alternative session keys
+    for (const key of ["currentUser", "user"]) {
+      const fallbackRaw = window.localStorage.getItem(key);
+      if (fallbackRaw) {
+        try {
+          const parsed = JSON.parse(fallbackRaw);
+          if (parsed && typeof parsed === "object" && (parsed.email || parsed.name)) {
+            return parsed;
+          }
+          if (typeof parsed === "string" && parsed.trim()) {
+            return {
+              email: parsed.includes("@") ? parsed.trim().toLowerCase() : "",
+              name: parsed.trim()
+            };
+          }
+        } catch (_) {
+          if (fallbackRaw.trim()) {
+            return {
+              email: fallbackRaw.includes("@") ? fallbackRaw.trim().toLowerCase() : "",
+              name: fallbackRaw.trim()
+            };
+          }
+        }
+      }
+    }
+
+    return null;
+  }
+
+  /**
+   * Returns a per-user tickets storage key such as "sonora_tickets_" + user.email (lowercased),
+   * or null if nobody is signed in.
+   */
+  function getTicketsKey() {
+    const user = getCurrentUser();
+    if (!user) {
+      return null;
+    }
+
+    const email = (
+      user.email ||
+      (typeof user === "string" && user.includes("@") ? user : "")
+    ).trim().toLowerCase();
+
+    if (email) {
+      return `sonora_tickets_${email}`;
+    }
+
+    if (user.name && typeof user.name === "string" && user.name.trim()) {
+      return `sonora_tickets_${user.name.trim().toLowerCase().replace(/\s+/g, "_")}`;
+    }
+
+    return null;
+  }
+
+  /**
+   * One-time migration: if the old global tickets key ("sonora_tickets") exists,
+   * moves its tickets into the current user's per-user key on their sign-in,
+   * then deletes the old key.
+   */
+  function migrateGlobalTickets() {
+    const oldRaw = window.localStorage.getItem("sonora_tickets");
+    if (!oldRaw) {
+      return;
+    }
+    const userTicketsKey = getTicketsKey();
+    if (!userTicketsKey) {
+      return;
+    }
+
+    try {
+      const oldTickets = JSON.parse(oldRaw);
+      if (Array.isArray(oldTickets) && oldTickets.length > 0) {
+        let userTickets = [];
+        try {
+          const userRaw = window.localStorage.getItem(userTicketsKey);
+          userTickets = userRaw ? JSON.parse(userRaw) : [];
+          if (!Array.isArray(userTickets)) {
+            userTickets = [];
+          }
+        } catch (_) {
+          userTickets = [];
+        }
+
+        const existingIds = new Set(
+          userTickets.map((t) => (t && t.id ? String(t.id) : null)).filter(Boolean)
+        );
+
+        oldTickets.forEach((ticket) => {
+          if (ticket && (!ticket.id || !existingIds.has(String(ticket.id)))) {
+            userTickets.push(ticket);
+          }
+        });
+
+        window.localStorage.setItem(userTicketsKey, JSON.stringify(userTickets));
+      }
+    } catch (_) {
+      // Ignore corrupted legacy data
+    }
+
+    window.localStorage.removeItem("sonora_tickets");
+  }
+
+  /**
+   * Checks whether a user is currently logged in based on localStorage.
+   */
+  function isUserLoggedIn() {
+    return getCurrentUser() !== null;
+  }
+
+  /**
    * Checks localStorage for an active user session and updates
    * the Sign In / Sign Up pill buttons in the navbar.
    */
@@ -116,13 +255,8 @@
       return;
     }
 
-    const storedUser = readStorageJson(STORAGE_KEYS.USER, null);
-    const isValidUser =
-      storedUser &&
-      (typeof storedUser === "string" ||
-        (typeof storedUser === "object" && (storedUser.name || storedUser.email)));
-
-    if (!isValidUser) {
+    const user = getCurrentUser();
+    if (!user) {
       const signInHref = getPagePath("login.html");
       const signUpHref = `${getPagePath("login.html")}#signup`;
       authContainer.innerHTML = `
@@ -133,9 +267,9 @@
     }
 
     const displayName =
-      typeof storedUser === "string"
-        ? storedUser
-        : storedUser.name || storedUser.email.split("@")[0];
+      typeof user === "string"
+        ? user
+        : user.name || (user.email ? user.email.split("@")[0] : "User");
 
     const safeName = escapeHtml(displayName);
     const ticketsHref = getPagePath("my-tickets.html");
@@ -153,25 +287,37 @@
     if (signOutBtn) {
       signOutBtn.addEventListener("click", () => {
         window.localStorage.removeItem(STORAGE_KEYS.USER);
+        window.localStorage.removeItem("currentUser");
+        window.localStorage.removeItem("isLoggedIn");
+        window.localStorage.removeItem("user");
         syncAuthButtons();
-        updateBadgeCounters();
+        updateTicketBadge();
       });
     }
   }
 
   /**
-   * Counts total tickets/cart items stored in localStorage and updates
-   * all [data-sonora-ticket-badge] elements.
+   * Updates all [data-sonora-ticket-badge] elements.
+   * Hides the badge and shows nothing when no user is signed in,
+   * and otherwise counts tickets in that user's key.
    */
-  function updateBadgeCounters() {
+  function updateTicketBadge() {
     const badges = document.querySelectorAll("[data-sonora-ticket-badge]");
     if (!badges.length) {
       return;
     }
 
-    const tickets = readStorageJson(STORAGE_KEYS.TICKETS, []);
-    const cart = readStorageJson(STORAGE_KEYS.CART, []);
+    const ticketsKey = getTicketsKey();
+    if (!ticketsKey) {
+      badges.forEach((badge) => {
+        badge.textContent = "";
+        badge.classList.add("d-none");
+        badge.removeAttribute("aria-label");
+      });
+      return;
+    }
 
+    const tickets = readStorageJson(ticketsKey, []);
     const sumQuantity = (list) => {
       if (!Array.isArray(list)) {
         return 0;
@@ -185,19 +331,23 @@
       }, 0);
     };
 
-    const totalCount = sumQuantity(tickets) + sumQuantity(cart);
+    const totalCount = sumQuantity(tickets);
 
     badges.forEach((badge) => {
-      badge.textContent = totalCount > 99 ? "99+" : String(totalCount);
       if (totalCount > 0) {
+        badge.textContent = totalCount > 99 ? "99+" : String(totalCount);
         badge.classList.remove("d-none");
         badge.setAttribute("aria-label", `${totalCount} tickets`);
       } else {
+        badge.textContent = "";
         badge.classList.add("d-none");
         badge.removeAttribute("aria-label");
       }
     });
   }
+
+  // Alias for backward compatibility
+  const updateBadgeCounters = updateTicketBadge;
 
   /**
    * Escapes HTML special characters to safely render user-supplied strings.
@@ -224,30 +374,46 @@
   function initSonoraSharedUI() {
     highlightActiveNavLink();
     initQuickSearch();
+    migrateGlobalTickets();
     syncAuthButtons();
-    updateBadgeCounters();
+    updateTicketBadge();
     updateFooterYear();
   }
 
-  // Expose public helpers so subpages can refresh session or badge counts dynamically
+  // Expose public helpers so subpages can read user keys, refresh session, or badge counts dynamically
   window.SONORA_UI = {
     refreshAuth: syncAuthButtons,
-    refreshBadges: updateBadgeCounters,
+    refreshBadges: updateTicketBadge,
+    updateTicketBadge: updateTicketBadge,
+    getCurrentUser: getCurrentUser,
+    getTicketsKey: getTicketsKey,
+    migrateGlobalTickets: migrateGlobalTickets,
     getPagePath: getPagePath,
+    isUserLoggedIn: isUserLoggedIn,
     STORAGE_KEYS: STORAGE_KEYS
   };
+
+  window.getCurrentUser = getCurrentUser;
+  window.getTicketsKey = getTicketsKey;
+  window.updateTicketBadge = updateTicketBadge;
 
   document.addEventListener("DOMContentLoaded", initSonoraSharedUI);
 
   // Sync UI if localStorage changes in another tab
   window.addEventListener("storage", (event) => {
+    const userTicketsKey = getTicketsKey();
     if (
+      !event.key ||
       event.key === STORAGE_KEYS.USER ||
-      event.key === STORAGE_KEYS.TICKETS ||
-      event.key === STORAGE_KEYS.CART
+      event.key === "currentUser" ||
+      event.key === "isLoggedIn" ||
+      event.key === "user" ||
+      event.key === "sonora_tickets" ||
+      (userTicketsKey && event.key === userTicketsKey)
     ) {
+      migrateGlobalTickets();
       syncAuthButtons();
-      updateBadgeCounters();
+      updateTicketBadge();
     }
   });
 })();

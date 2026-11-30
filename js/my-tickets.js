@@ -20,10 +20,15 @@
      ========================================================================= */
 
   const KEYS = {
-    USER:    "sonora_user",
-    TICKETS: "sonora_tickets",
-    CART:    "sonora_cart"
+    USER: "sonora_user",
+    CART: "sonora_cart"
   };
+
+  function resolveTicketsKey() {
+    return (window.SONORA_UI && typeof window.SONORA_UI.getTicketsKey === "function")
+      ? window.SONORA_UI.getTicketsKey()
+      : (typeof getTicketsKey === "function" ? getTicketsKey() : null);
+  }
 
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -232,8 +237,18 @@
     if (!btn) return;
     btn.addEventListener("click", () => {
       window.localStorage.removeItem(KEYS.USER);
+      window.localStorage.removeItem("currentUser");
+      window.localStorage.removeItem("isLoggedIn");
+      window.localStorage.removeItem("user");
       if (window.SONORA_UI && typeof window.SONORA_UI.refreshAuth === "function") {
         window.SONORA_UI.refreshAuth();
+      }
+      if (window.SONORA_UI && typeof window.SONORA_UI.updateTicketBadge === "function") {
+        window.SONORA_UI.updateTicketBadge();
+      } else if (typeof updateTicketBadge === "function") {
+        updateTicketBadge();
+      } else if (window.SONORA_UI && typeof window.SONORA_UI.refreshBadges === "function") {
+        window.SONORA_UI.refreshBadges();
       }
       window.location.href = "login.html";
     });
@@ -349,7 +364,12 @@
      ========================================================================= */
 
   function loadTickets() {
-    const stored = readJson(KEYS.TICKETS, null);
+    const key = resolveTicketsKey();
+    if (!key) {
+      tickets = [];
+      return;
+    }
+    const stored = readJson(key, null);
     if (Array.isArray(stored)) {
       tickets = stored.map(normalizeTicket);
     } else {
@@ -358,10 +378,18 @@
   }
 
   function seedSampleTickets() {
+    const key = resolveTicketsKey();
+    if (!key) {
+      return;
+    }
     tickets = SAMPLE_TICKETS.map(t => normalizeTicket(Object.assign({}, t)));
-    writeJson(KEYS.TICKETS, tickets);
+    writeJson(key, tickets);
     renderAll();
-    if (window.SONORA_UI && typeof window.SONORA_UI.refreshBadges === "function") {
+    if (window.SONORA_UI && typeof window.SONORA_UI.updateTicketBadge === "function") {
+      window.SONORA_UI.updateTicketBadge();
+    } else if (typeof updateTicketBadge === "function") {
+      updateTicketBadge();
+    } else if (window.SONORA_UI && typeof window.SONORA_UI.refreshBadges === "function") {
       window.SONORA_UI.refreshBadges();
     }
   }
@@ -746,7 +774,10 @@
           transferredTo: recipientEmail,
           transferredAt: new Date().toISOString()
         });
-        writeJson(KEYS.TICKETS, tickets);
+        const key = resolveTicketsKey();
+        if (key) {
+          writeJson(key, tickets);
+        }
       }
 
       /* Show success state */
@@ -812,6 +843,12 @@
      ========================================================================= */
 
   function init() {
+    const key = resolveTicketsKey();
+    if (!key) {
+      window.location.href = "login.html";
+      return;
+    }
+
     loadTickets();
     wireSignOut();
     wireFilterTabs();
@@ -819,7 +856,11 @@
     renderAll();
 
     /* Keep navbar badge in sync */
-    if (window.SONORA_UI && typeof window.SONORA_UI.refreshBadges === "function") {
+    if (window.SONORA_UI && typeof window.SONORA_UI.updateTicketBadge === "function") {
+      window.SONORA_UI.updateTicketBadge();
+    } else if (typeof updateTicketBadge === "function") {
+      updateTicketBadge();
+    } else if (window.SONORA_UI && typeof window.SONORA_UI.refreshBadges === "function") {
       window.SONORA_UI.refreshBadges();
     }
   }

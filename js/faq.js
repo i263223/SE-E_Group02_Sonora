@@ -31,7 +31,7 @@
       category: "Refunds",
       question: "What is the refund policy?",
       answer:
-        "Refunds depend on how early you cancel before the event. Cancelling 7 or more days before the concert gives you a full 100% refund. Cancelling 3 to 6 days in advance gives you a 50% refund. Cancelling within 3 days of the event is not eligible for a refund. Use the Refund Estimator on our Contact page to calculate your expected PKR refund before submitting a request."
+        "Refunds depend on how early you cancel before the event. Cancelling 7 or more days before the concert gives you a full 100% refund. Cancelling 3 to 6 days in advance gives you a 50% refund. Cancelling within 3 days of the event is not eligible for a refund. Use the Refund Estimator on our Contact page to calculate your expected USD ($) refund before submitting a request."
     },
     {
       id: "faq-3",
@@ -45,14 +45,14 @@
       category: "Payments",
       question: "Is my payment secure?",
       answer:
-        "Absolutely. SONORA processes all payments through PCI-DSS compliant payment gateways. Your card details are never stored on our servers. We accept Jazz Cash, EasyPaisa, Visa, Mastercard, and bank debit cards. Every transaction is protected by 3D Secure authentication."
+        "Absolutely. SONORA processes all payments through PCI-DSS compliant payment gateways. Your card details are never stored on our servers. We accept Visa, Mastercard, bank debit cards, digital wallets, and PayPal. Every transaction is protected by 3D Secure authentication."
     },
     {
       id: "faq-5",
       category: "Booking",
       question: "Can I book tickets for someone else?",
       answer:
-        "Yes. During checkout you can enter the attendee's name on the ticket even if the payment comes from your account. Make sure the name matches the attendee's CNIC or passport, as venue staff may request ID at entry for some events."
+        "Yes. During checkout you can enter the attendee's name on the ticket even if the payment comes from your account. Make sure the name matches the attendee's government-issued ID or passport, as venue staff may request ID at entry for some events."
     },
     {
       id: "faq-6",
@@ -66,12 +66,12 @@
       category: "Refunds",
       question: "How long does a refund take to process?",
       answer:
-        "Once a refund is approved it is initiated within 2 business days. The time for the amount to appear in your account depends on your bank or mobile wallet — typically 3 to 7 business days for bank accounts, and 1 to 2 business days for Jazz Cash or EasyPaisa wallets."
+        "Once a refund is approved it is initiated within 2 business days. The time for the amount to appear in your account depends on your bank or payment provider — typically 3 to 7 business days for bank cards, and 1 to 2 business days for digital wallets or PayPal."
     },
     {
       id: "faq-8",
       category: "Transfers",
-      question: "Can I transfer a ticket to someone outside Pakistan?",
+      question: "Can I transfer a ticket to someone internationally?",
       answer:
         "Ticket transfers are supported for any registered SONORA user, regardless of location. However, the recipient must have a valid SONORA account with a verified email address. For international events that require ID matching, the recipient's name on the ticket must match their travel document."
     },
@@ -80,14 +80,14 @@
       category: "Payments",
       question: "Which payment methods are accepted?",
       answer:
-        "SONORA accepts Jazz Cash, EasyPaisa, Visa, Mastercard, and Pakistani bank debit cards. We are working to add additional local payment options. All prices are displayed in PKR. No foreign-currency surcharges are applied to domestic transactions."
+        "SONORA accepts Visa, Mastercard, debit cards, digital wallets, and PayPal. All prices are displayed in USD ($), and no hidden currency surcharges are applied at checkout."
     },
     {
       id: "faq-10",
       category: "Payments",
       question: "Will I be charged any booking fees on top of the ticket price?",
       answer:
-        "SONORA charges a small platform fee of PKR 50–150 per ticket depending on the event tier. This fee is shown clearly on the seat selection and cart pages before you confirm your purchase — there are no hidden charges at checkout."
+        "No extra buyer booking fees are added at checkout — all prices shown on the seat selection and cart pages reflect direct ticket totals. (Event organizers pay a flat 5% platform fee on paid ticket payouts.)"
     },
     {
       id: "faq-11",

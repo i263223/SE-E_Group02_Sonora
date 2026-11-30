@@ -3,7 +3,7 @@
  * Contact Page Logic (pages/contact.html):
  *  1. 4-state contact form validation (default, error, valid, success)
  *  2. localStorage persistence for sent messages and auto-saved draft
- *  3. Refund Policy rules array & PKR refund estimator with localStorage memory
+ *  3. Refund Policy rules array & USD refund estimator with localStorage memory
  */
 
 (function () {
@@ -121,14 +121,14 @@
     errorEl.textContent = "";
   }
 
-  // Format a number in PKR (e.g., PKR 5,000 or PKR 2,250.50)
-  function formatPkr(amount) {
-    const hasDecimals = Math.round(amount * 100) % 100 !== 0;
-    const formatted = amount.toLocaleString("en-PK", {
-      minimumFractionDigits: hasDecimals ? 2 : 0,
+  // Format a number in USD (e.g., $89.00 or $50.00)
+  function formatUsd(amount) {
+    const safeAmount = Number.isFinite(Number(amount)) ? Number(amount) : 0;
+    const formatted = safeAmount.toLocaleString("en-US", {
+      minimumFractionDigits: 2,
       maximumFractionDigits: 2
     });
-    return `PKR ${formatted}`;
+    return `$${formatted}`;
   }
 
   function initContactForm() {
@@ -332,7 +332,7 @@
     function validatePrice(rawValue) {
       const trimmed = String(rawValue || "").trim();
       if (!trimmed) {
-        return { valid: false, error: "Please enter a ticket price in PKR." };
+        return { valid: false, error: "Please enter a ticket price in USD." };
       }
 
       const parsed = Number(trimmed);
@@ -341,7 +341,7 @@
       }
 
       if (parsed <= 0) {
-        return { valid: false, error: "Ticket price must be greater than 0 PKR." };
+        return { valid: false, error: "Ticket price must be greater than $0." };
       }
 
       return { valid: true, amount: parsed };
@@ -355,7 +355,8 @@
       // Remember the latest entered values in localStorage
       writeStorage(ESTIMATOR_KEY, {
         price: priceInput.value,
-        daysRuleId: selectedRule.id
+        daysRuleId: selectedRule.id,
+        currency: "USD"
       });
 
       if (!check.valid) {
@@ -372,13 +373,13 @@
       setFieldState(priceInput, priceError, "");
       const refundAmount = (check.amount * selectedRule.percent) / 100;
 
-      amountOutput.textContent = formatPkr(refundAmount);
+      amountOutput.textContent = formatUsd(refundAmount);
       percentBadge.textContent = `${selectedRule.percent}% Refund`;
       ruleNote.textContent = selectedRule.note;
       resultCard.classList.remove("d-none");
     }
 
-    // Restore previous estimator values from localStorage
+    // Restore previous estimator values from localStorage (migrating legacy PKR values if present)
     const savedEstimator = readStorage(ESTIMATOR_KEY, null);
     if (savedEstimator && typeof savedEstimator === "object") {
       if (typeof savedEstimator.daysRuleId === "string") {
@@ -388,7 +389,12 @@
         }
       }
       if (typeof savedEstimator.price === "string" && savedEstimator.price !== "") {
-        priceInput.value = savedEstimator.price;
+        const numericSaved = Number(savedEstimator.price);
+        if (savedEstimator.currency !== "USD" && Number.isFinite(numericSaved) && numericSaved >= 500) {
+          priceInput.value = (numericSaved / 100).toFixed(2);
+        } else {
+          priceInput.value = savedEstimator.price;
+        }
         updateEstimator(true);
       }
     }

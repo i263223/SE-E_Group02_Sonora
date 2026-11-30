@@ -13,6 +13,7 @@
     SAVED_EVENTS: "savedEvents"
   };
 
+
   function resolveTicketsKey() {
     if (window.SonoraAuth && typeof window.SonoraAuth.getTicketsKey === "function") {
       return window.SonoraAuth.getTicketsKey();
@@ -21,6 +22,7 @@
       ? window.SONORA_UI.getTicketsKey()
       : (typeof getTicketsKey === "function" ? getTicketsKey() : null);
   }
+
 
   let savedConcerts = [];
   let activeFilter  = "all";
@@ -185,7 +187,15 @@
     return Object.assign({}, concert, { currency: "$" });
   }
 
+  function isLoggedIn() {
+    return Boolean(window.SONORA_AUTH && window.SONORA_AUTH.isLoggedIn());
+  }
+
   function loadSaved() {
+    if (window.SONORA_AUTH && typeof window.SONORA_AUTH.getUserSaved === "function") {
+      savedConcerts = window.SONORA_AUTH.getUserSaved().map(normalizeSavedConcert);
+      return;
+    }
     if (window.SonoraAuth && typeof window.SonoraAuth.getSavedConcerts === "function") {
       savedConcerts = window.SonoraAuth.getSavedConcerts().map(normalizeSavedConcert);
       return;
@@ -196,14 +206,13 @@
       readJson("sonora_wishlist", null) ??
       readJson("wishlist", null);
 
-    const rawStored = readJson(KEYS.SAVED, null);
+    const rawStored = window.SONORA_AUTH.getUserSaved();
     const cleanStored = Array.isArray(rawStored)
       ? rawStored
           .filter(item => item && typeof item === "object" && !/^sav-00\d+$/.test(item.id || ""))
           .map(normalizeSavedConcert)
       : [];
 
-    // 1. If partner pages saved event IDs/objects, resolve them from SONORA_DATA
     if (Array.isArray(partnerRaw) && partnerRaw.length > 0) {
       const ids = extractEventIds(partnerRaw);
       const existingMap = new Map(
@@ -220,26 +229,20 @@
         })
         .filter(Boolean);
 
-      writeJson(KEYS.SAVED, savedConcerts);
+      window.SONORA_AUTH.saveUserSaved(savedConcerts);
       return;
     }
 
-    // 2. If partnerRaw is explicitly an empty array [], user unsaved everything elsewhere
     if (Array.isArray(partnerRaw) && partnerRaw.length === 0) {
       savedConcerts = [];
-      writeJson(KEYS.SAVED, []);
+      window.SONORA_AUTH.saveUserSaved([]);
       return;
     }
 
-    // 3. Otherwise use cleaned sonora_saved (or stay empty [] if user saved nothing)
-    if (cleanStored.length > 0) {
-      savedConcerts = cleanStored;
-      writeJson(KEYS.SAVED, savedConcerts);
-      syncSavedEventsKey();
-    } else {
-      savedConcerts = [];
-      writeJson(KEYS.SAVED, []);
-      writeJson(KEYS.SAVED_EVENTS, []);
+    savedConcerts = cleanStored;
+    if (JSON.stringify(cleanStored) !== JSON.stringify(rawStored)) {
+      window.SONORA_AUTH.saveUserSaved(savedConcerts);
+    }
     }
   }
 
@@ -403,15 +406,56 @@
     `;
   }
 
+  function renderGuestPrompt() {
+    return `
+      <div class="sonora-empty-state" role="status" aria-live="polite" aria-atomic="true">
+        <div class="sonora-empty-icon mx-auto" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+          </svg>
+        </div>
+        <h3 class="sonora-empty-title">Sign in to view saved concerts</h3>
+        <p class="sonora-empty-desc">You&rsquo;re browsing as a guest. Sign in or create an account to save shows and manage your wishlist.</p>
+        <div class="sonora-empty-actions">
+          <a
+            href="login.html?redirect=saved.html"
+            class="btn btn-sonora-pill btn-sonora-primary"
+            aria-label="Sign in to view saved concerts"
+          >
+            Sign In
+          </a>
+          <a
+            href="login.html?redirect=saved.html#signup"
+            class="btn btn-sonora-pill btn-sonora-outline"
+            aria-label="Create a SONORA account"
+          >
+            Create Account
+          </a>
+        </div>
+      </div>
+    `;
+  }
+
   /* =========================================================================
      Master Render & Interactions
      ========================================================================= */
 
   function renderAll() {
+    const signOutBtn = document.getElementById("sonoraSubnavSignOut");
+    if (signOutBtn) {
+      signOutBtn.hidden = !isLoggedIn();
+    }
+
     updateFilterCounts();
 
     const grid = document.getElementById("savedConcertGrid");
     if (!grid) return;
+
+    if (!isLoggedIn()) {
+      grid.innerHTML = renderGuestPrompt();
+      grid.style.display = "block";
+      return;
+    }
 
     const filtered = getFiltered();
 
@@ -455,7 +499,9 @@
     };
 
     savedConcerts.splice(idx, 1);
-    if (window.SonoraAuth && typeof window.SonoraAuth.saveSavedConcerts === "function") {
+    if (window.SONORA_AUTH && typeof window.SONORA_AUTH.saveUserSaved === "function") {
+      window.SONORA_AUTH.saveUserSaved(savedConcerts);
+    } else if (window.SonoraAuth && typeof window.SonoraAuth.saveSavedConcerts === "function") {
       window.SonoraAuth.saveSavedConcerts(savedConcerts);
     } else {
       writeJson(KEYS.SAVED, savedConcerts);
@@ -496,7 +542,9 @@
 
     const { concert, index } = pendingUnsave;
     savedConcerts.splice(index, 0, concert);
-    if (window.SonoraAuth && typeof window.SonoraAuth.saveSavedConcerts === "function") {
+    if (window.SONORA_AUTH && typeof window.SONORA_AUTH.saveUserSaved === "function") {
+      window.SONORA_AUTH.saveUserSaved(savedConcerts);
+    } else if (window.SonoraAuth && typeof window.SonoraAuth.saveSavedConcerts === "function") {
       window.SonoraAuth.saveSavedConcerts(savedConcerts);
     } else {
       writeJson(KEYS.SAVED, savedConcerts);
@@ -676,9 +724,12 @@
   function wireSignOut() {
     const btn = document.getElementById("sonoraSubnavSignOut");
     if (!btn) return;
+    btn.hidden = !isLoggedIn();
 
     btn.addEventListener("click", () => {
-      if (window.SonoraAuth && typeof window.SonoraAuth.signOut === "function") {
+      if (window.SONORA_AUTH && typeof window.SONORA_AUTH.logoutUser === "function") {
+        window.SONORA_AUTH.logoutUser();
+      } else if (window.SonoraAuth && typeof window.SonoraAuth.signOut === "function") {
         window.SonoraAuth.signOut();
       } else {
         window.localStorage.removeItem(KEYS.USER);
@@ -689,12 +740,8 @@
       if (window.SONORA_UI && typeof window.SONORA_UI.refreshAuth === "function") {
         window.SONORA_UI.refreshAuth();
       }
-      if (window.SONORA_UI && typeof window.SONORA_UI.updateTicketBadge === "function") {
-        window.SONORA_UI.updateTicketBadge();
-      } else if (typeof updateTicketBadge === "function") {
-        updateTicketBadge();
-      } else if (window.SONORA_UI && typeof window.SONORA_UI.refreshBadges === "function") {
-        window.SONORA_UI.refreshBadges();
+      if (window.SONORA_AUTH && typeof window.SONORA_AUTH.updateTicketBadge === "function") {
+        window.SONORA_AUTH.updateTicketBadge();
       }
       window.location.href = "login.html";
     });
@@ -737,6 +784,10 @@
     if (confirmBtn) {
       confirmBtn.addEventListener("click", () => {
         if (!currentModalConcert) return;
+        if (!isLoggedIn()) {
+          window.location.href = "login.html?redirect=saved.html";
+          return;
+        }
 
         const qtyDisplay = document.getElementById("modalQtyDisplay");
         const qty = parseInt(qtyDisplay ? qtyDisplay.textContent : "1", 10) || 1;
@@ -773,6 +824,7 @@
         const basePrice = (catalogDetails && catalogDetails.price) || currentModalConcert.priceFrom || 50;
         const finalUnitPrice = Number.isFinite(unitPrice) && unitPrice > 0 ? unitPrice : basePrice;
 
+
         const newTicket = {
           id:           `TKT-${Math.random().toString(36).substring(2, 6).toUpperCase()}-2026`,
           concertId:    concertId,
@@ -795,7 +847,9 @@
           currency:     "$"
         };
 
-        if (window.SonoraAuth && typeof window.SonoraAuth.addTicket === "function") {
+        if (window.SONORA_AUTH && typeof window.SONORA_AUTH.addUserTickets === "function") {
+          window.SONORA_AUTH.addUserTickets([newTicket]);
+        } else if (window.SonoraAuth && typeof window.SonoraAuth.addTicket === "function") {
           window.SonoraAuth.addTicket(newTicket);
         } else {
           const existingTickets = readJson(ticketsKey, []);
@@ -803,12 +857,8 @@
           writeJson(ticketsKey, existingTickets);
         }
 
-        if (window.SONORA_UI && typeof window.SONORA_UI.updateTicketBadge === "function") {
-          window.SONORA_UI.updateTicketBadge();
-        } else if (typeof updateTicketBadge === "function") {
-          updateTicketBadge();
-        } else if (window.SONORA_UI && typeof window.SONORA_UI.refreshBadges === "function") {
-          window.SONORA_UI.refreshBadges();
+        if (window.SONORA_AUTH && typeof window.SONORA_AUTH.updateTicketBadge === "function") {
+          window.SONORA_AUTH.updateTicketBadge();
         }
 
         confirmBtn.innerHTML = `
@@ -843,12 +893,17 @@
           ? window.SonoraAuth.getSavedKey()
           : null;
       if (
+
+        !event.key ||
         event.key === KEYS.SAVED ||
         event.key === KEYS.SAVED_EVENTS ||
         event.key === "sonora_wishlist" ||
         event.key === "wishlist" ||
         event.key === KEYS.USER ||
-        (userSavedKey && event.key === userSavedKey)
+        (userSavedKey && event.key === userSavedKey) ||
+        (window.SONORA_AUTH &&
+          (event.key === window.SONORA_AUTH.STORAGE_KEYS.CURRENT_USER ||
+            event.key === window.SONORA_AUTH.STORAGE_KEYS.USERS))
       ) {
         loadSaved();
         renderAll();

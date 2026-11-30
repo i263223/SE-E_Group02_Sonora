@@ -1,26 +1,11 @@
 /**
  * SONORA — Live Concert Tickets
  * Saved Concerts Page Script (js/saved.js)
- *
- * Implements:
- *  1. Account sub-navigation Sign Out (clears sonora_user session & redirects to login.html)
- *  2. localStorage saved-concerts synchronization (sonora_saved & savedEvents)
- *  3. Initial sample data seeding — 6 exact SONORA concerts from the prototype
- *  4. Filter pills ("All · 6", "This month", "Next month") with dynamic saved counts
- *  5. Sort dropdown ("Date added", "Concert Date", "Price: Low to High")
- *  6. Data-driven 3x2 concert grid (desktop) & compact horizontal/stacked rows (mobile)
- *  7. Clickable red heart icon toggle with fixed bottom animated Undo toast banner
- *  8. Quick "Get Tickets" booking modal (ticket tier selection, quantity stepper, live total, persistence to sonora_tickets)
- *  9. Clear empty-state card when list or filter has 0 concerts, with "Explore Concerts" and "Restore Sample Saved Concerts"
- * 10. ARIA labels, alt text, focus management, and keyboard accessibility
+ * Displays only user-saved concerts synced with shared SONORA_DATA catalog (js/data.js)
  */
 
 (function () {
   "use strict";
-
-  /* =========================================================================
-     Storage Keys & Constants
-     ========================================================================= */
 
   const KEYS = {
     USER:         "sonora_user",
@@ -29,119 +14,44 @@
     SAVED_EVENTS: "savedEvents"
   };
 
-  /* =========================================================================
-     6 Exact Prototype Saved Concerts
-     ========================================================================= */
-
-  const SAMPLE_SAVED = [
-    {
-      id:        "sav-001",
-      eventId:   "evt-1",
-      title:     "Around the world",
-      artist:    "Tame Impala",
-      dateLabel: "Wed, 9 Dec 2026",
-      timeLabel: "9:00 PM",
-      isoDate:   "2026-12-09T21:00:00",
-      city:      "Los Angeles",
-      genre:     "Psychedelic",
-      priceFrom: 5000,
-      currency:  "PKR",
-      status:    "Get Tickets",
-      image:     "../images/impala-banner.jpg",
-      savedAt:   "2026-11-01T10:00:00"
-    },
-    {
-      id:        "sav-002",
-      eventId:   "evt-2",
-      title:     "Audio Frenzy",
-      artist:    "Neon Harbor",
-      dateLabel: "Fri, 20 Dec 2026",
-      timeLabel: "7:00 PM",
-      isoDate:   "2026-12-20T19:00:00",
-      city:      "Port",
-      genre:     "Electronic",
-      priceFrom: 6500,
-      currency:  "PKR",
-      status:    "Get Tickets",
-      image:     "../images/nbhd-banner.jpg",
-      savedAt:   "2026-11-02T12:30:00"
-    },
-    {
-      id:        "sav-003",
-      eventId:   "evt-3",
-      title:     "Young Tsunami Night",
-      artist:    "Young Tsunami",
-      dateLabel: "Sat, 14 Jan 2027",
-      timeLabel: null,
-      isoDate:   "2027-01-14T20:00:00",
-      city:      null,
-      genre:     "Indie",
-      priceFrom: 4800,
-      currency:  "PKR",
-      status:    "Get Tickets",
-      image:     "../images/strokes-banner.jpg",
-      savedAt:   "2026-11-05T09:00:00"
-    },
-    {
-      id:        "sav-004",
-      eventId:   "evt-4",
-      title:     "Low Tide Sessions",
-      artist:    "Low Tide Club",
-      dateLabel: "Fri, 20 Jan 2027",
-      timeLabel: "8:00 PM",
-      isoDate:   "2027-01-20T20:00:00",
-      city:      "Miami",
-      genre:     "Folk",
-      priceFrom: 4500,
-      currency:  "PKR",
-      status:    "Get Tickets",
-      image:     "../images/gracie-banner.jpg",
-      savedAt:   "2026-11-08T16:45:00"
-    },
-    {
-      id:        "sav-005",
-      eventId:   "evt-5",
-      title:     "Solar Bloom Live",
-      artist:    "Solar Bloom",
-      dateLabel: "Sat, 13 Feb 2027",
-      timeLabel: "8:00 PM",
-      isoDate:   "2027-02-13T20:00:00",
-      city:      null,
-      genre:     "Pop",
-      priceFrom: 5500,
-      currency:  "PKR",
-      status:    "Get Tickets",
-      image:     "../images/taylor-banner.jpg",
-      savedAt:   "2026-11-10T11:00:00"
-    },
-    {
-      id:        "sav-006",
-      eventId:   "evt-6",
-      title:     "Velvet Static Tour",
-      artist:    "Velvet Static",
-      dateLabel: "Sun, 28 Feb 2027",
-      timeLabel: "7:00 PM",
-      isoDate:   "2027-02-28T19:00:00",
-      city:      "Dubai",
-      genre:     "Rock",
-      priceFrom: 7000,
-      currency:  "PKR",
-      status:    "Get Tickets",
-      image:     "../images/1975-banner.jpg",
-      savedAt:   "2026-11-12T14:20:00"
-    }
-  ];
-
-  /* =========================================================================
-     State
-     ========================================================================= */
-
-  let savedConcerts = [];           // In-memory working copy
-  let activeFilter  = "all";        // "all" | "this-month" | "next-month"
-  let activeSort    = "date-added";  // "date-added" | "concert-date" | "price-asc"
+  let savedConcerts = [];
+  let activeFilter  = "all";
+  let activeSort    = "date-added";
   let undoTimer     = null;
-  let pendingUnsave = null;         // { concert, index }
-  let currentModalConcert = null;   // Active concert in booking modal
+  let pendingUnsave = null;
+  let currentModalConcert = null;
+
+  /* =========================================================================
+     Map Shared Catalog (data.js) to Saved Concert Objects
+     ========================================================================= */
+
+  function mapCatalogConcertToSaved(concert, index) {
+    const artist = (typeof SONORA_DATA !== "undefined" && SONORA_DATA.getArtistById(concert.artistId)) || null;
+    const d = new Date(concert.date);
+    const dateLabel = isNaN(d.getTime())
+      ? concert.date
+      : d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+
+    const rawImg = concert.banner || concert.image || "images/coachella.jpg";
+    const imagePath = rawImg.startsWith("../") || rawImg.startsWith("http") ? rawImg : `../${rawImg}`;
+
+    return {
+      id:        `sav-${concert.id}`,
+      eventId:   concert.id,
+      title:     concert.title,
+      artist:    artist ? artist.name : "Live Artist",
+      dateLabel: dateLabel,
+      timeLabel: concert.time || "8:00 PM",
+      isoDate:   concert.date,
+      city:      concert.city || null,
+      genre:     concert.genre || "Live Music",
+      priceFrom: Math.round((concert.price || 100) * 50),
+      currency:  "PKR",
+      status:    "Get Tickets",
+      image:     imagePath,
+      savedAt:   new Date(Date.now() - index * 3600000).toISOString()
+    };
+  }
 
   /* =========================================================================
      Storage & Formatting Utilities
@@ -175,16 +85,10 @@
     return iso ? new Date(iso) : null;
   }
 
-  /**
-   * Evaluates if a concert falls into the specified relative calendar month.
-   * If system date is in late November 2026 (day >= 20) or December 2026,
-   * Month 0 aligns with December 2026 (the start of the upcoming concert season:
-   * shows 1 & 2 in Dec, shows 3 & 4 in Jan).
-   */
   function inMonth(iso, monthOffset) {
     const now = new Date();
     const baseMonth = (now.getFullYear() === 2026 && now.getMonth() === 10 && now.getDate() >= 20)
-      ? 11 // December 2026
+      ? 11
       : now.getMonth();
     const baseYear = (now.getFullYear() === 2026 && now.getMonth() === 10 && now.getDate() >= 20)
       ? 2026
@@ -196,34 +100,74 @@
     return d.getFullYear() === target.getFullYear() && d.getMonth() === target.getMonth();
   }
 
-  /**
-   * Synchronizes saved event IDs with partner page localStorage key "savedEvents".
-   */
   function syncSavedEventsKey() {
     const eventIds = savedConcerts.map(c => c.eventId || c.id);
     writeJson(KEYS.SAVED_EVENTS, eventIds);
   }
 
+  function extractEventIds(rawList) {
+    if (!Array.isArray(rawList)) return [];
+    return rawList
+      .map(item => {
+        if (typeof item === "string") return item;
+        if (item && typeof item === "object") return item.eventId || item.id || null;
+        return null;
+      })
+      .filter(Boolean);
+  }
+
   /* =========================================================================
-     Data Initialization & Seeding
+     Data Initialization (User-Saved Only — Empty When Nothing Saved)
      ========================================================================= */
 
   function loadSaved() {
-    const stored = readJson(KEYS.SAVED, null);
-    if (Array.isArray(stored) && stored.length > 0) {
-      savedConcerts = stored;
-    } else {
-      savedConcerts = SAMPLE_SAVED.map(c => Object.assign({}, c));
-      writeJson(KEYS.SAVED, savedConcerts);
-      syncSavedEventsKey();
-    }
-  }
+    const partnerRaw =
+      readJson("savedEvents", null) ??
+      readJson("sonora_wishlist", null) ??
+      readJson("wishlist", null);
 
-  function seedSampleSaved() {
-    savedConcerts = SAMPLE_SAVED.map(c => Object.assign({}, c));
-    writeJson(KEYS.SAVED, savedConcerts);
-    syncSavedEventsKey();
-    renderAll();
+    const rawStored = readJson(KEYS.SAVED, null);
+    const cleanStored = Array.isArray(rawStored)
+      ? rawStored.filter(item => !/^sav-00\d+$/.test(item.id || ""))
+      : [];
+
+    // 1. If partner pages saved event IDs/objects, resolve them from SONORA_DATA
+    if (Array.isArray(partnerRaw) && partnerRaw.length > 0) {
+      const ids = extractEventIds(partnerRaw);
+      const existingMap = new Map(
+        cleanStored.map(item => [item.eventId || item.id, item])
+      );
+
+      savedConcerts = ids
+        .map((id, idx) => {
+          if (existingMap.has(id)) return existingMap.get(id);
+          const catalogConcert = typeof SONORA_DATA !== "undefined"
+            ? SONORA_DATA.getConcertById(id)
+            : null;
+          return catalogConcert ? mapCatalogConcertToSaved(catalogConcert, idx) : null;
+        })
+        .filter(Boolean);
+
+      writeJson(KEYS.SAVED, savedConcerts);
+      return;
+    }
+
+    // 2. If partnerRaw is explicitly an empty array [], user unsaved everything elsewhere
+    if (Array.isArray(partnerRaw) && partnerRaw.length === 0) {
+      savedConcerts = [];
+      writeJson(KEYS.SAVED, []);
+      return;
+    }
+
+    // 3. Otherwise use cleaned sonora_saved (or stay empty [] if user saved nothing)
+    if (cleanStored.length > 0) {
+      savedConcerts = cleanStored;
+      syncSavedEventsKey();
+    } else {
+      savedConcerts = [];
+      writeJson(KEYS.SAVED, []);
+      writeJson(KEYS.SAVED_EVENTS, []);
+    }
   }
 
   /* =========================================================================
@@ -244,7 +188,6 @@
     } else if (activeSort === "price-asc") {
       list.sort((a, b) => (a.priceFrom || 0) - (b.priceFrom || 0));
     } else {
-      // "date-added" — most recently saved first
       list.sort((a, b) => new Date(b.savedAt) - new Date(a.savedAt));
     }
 
@@ -261,7 +204,7 @@
   }
 
   /* =========================================================================
-     Render Concert Card HTML  (Desktop 3x2 Grid & Mobile Row Layout)
+     Render Concert Card HTML
      ========================================================================= */
 
   function renderConcertCard(concert) {
@@ -279,7 +222,6 @@
         data-concert-id="${escapeHtml(concert.id)}"
         aria-label="Saved concert: ${escapeHtml(concert.title)} by ${escapeHtml(concert.artist)}"
       >
-        <!-- Vinyl / concert artwork banner -->
         <div class="sonora-concert-card-banner">
           <img
             src="${escapeHtml(concert.image)}"
@@ -287,8 +229,6 @@
             loading="lazy"
             onerror="this.src='../images/coachella.jpg'"
           />
-
-          <!-- Stylized vinyl record badge -->
           <div class="sonora-vinyl-badge" aria-hidden="true">
             <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="12" r="10"/>
@@ -296,11 +236,7 @@
             </svg>
             <span>Vinyl</span>
           </div>
-
-          <!-- Subtle vinyl groove sheen overlay -->
           <div class="sonora-vinyl-groove" aria-hidden="true"></div>
-
-          <!-- Heart / Unsave button -->
           <button
             type="button"
             class="sonora-heart-btn is-saved"
@@ -315,12 +251,10 @@
           </button>
         </div>
 
-        <!-- Card details -->
         <div class="sonora-concert-card-body">
           <h2 class="sonora-concert-card-title">${escapeHtml(concert.title)}</h2>
           <p class="sonora-concert-card-artist">${escapeHtml(concert.artist)}</p>
 
-          <!-- Calendar date / time -->
           <div class="sonora-concert-card-meta">
             <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <rect x="3" y="4" width="18" height="18" rx="2"/>
@@ -329,13 +263,11 @@
             <span>${escapeHtml(dateTime)}</span>
           </div>
 
-          <!-- Genre tag badge + City label -->
           <div class="sonora-concert-tags-row">
             <span class="sonora-genre-badge" aria-label="Genre: ${escapeHtml(concert.genre)}">${escapeHtml(concert.genre)}</span>
             ${cityHtml}
           </div>
 
-          <!-- Footer: Starting price + Red Get Tickets action button -->
           <div class="sonora-concert-card-footer">
             <div class="sonora-concert-price">
               <span>From</span>
@@ -359,7 +291,7 @@
   }
 
   /* =========================================================================
-     Render Empty State (No Saved Concerts or Filter Mismatch)
+     Render Empty State
      ========================================================================= */
 
   function renderEmptyState() {
@@ -389,24 +321,13 @@
             </svg>
             Explore Concerts
           </a>
-          <button
-            type="button"
-            id="btnRestoreSamples"
-            class="btn btn-sonora-pill btn-sonora-outline"
-            aria-label="Restore sample saved concerts for demonstration"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-            </svg>
-            Restore Sample Saved Concerts
-          </button>
         </div>
       </div>
     `;
   }
 
   /* =========================================================================
-     Master Render Function
+     Master Render & Interactions
      ========================================================================= */
 
   function renderAll() {
@@ -419,38 +340,24 @@
 
     if (filtered.length === 0) {
       grid.innerHTML = renderEmptyState();
-      grid.style.display = "block"; // allow empty-state card to center nicely
-      const restoreBtn = document.getElementById("btnRestoreSamples");
-      if (restoreBtn) {
-        restoreBtn.addEventListener("click", seedSampleSaved);
-      }
+      grid.style.display = "block";
       return;
     }
 
-    grid.style.display = ""; // restore desktop 3x2 grid / mobile row CSS
+    grid.style.display = "";
     grid.innerHTML = filtered.map(renderConcertCard).join("");
     wireCardInteractions(grid);
   }
 
-  /* =========================================================================
-     Card Interactions (Heart Toggle + Quick Booking Modal)
-     ========================================================================= */
-
   function wireCardInteractions(container) {
-    // Heart / Unsave buttons
     container.querySelectorAll(".sonora-heart-btn").forEach(btn => {
       btn.addEventListener("click", handleUnsave);
     });
 
-    // Get Tickets buttons
     container.querySelectorAll(".btn-get-tickets").forEach(btn => {
       btn.addEventListener("click", handleGetTickets);
     });
   }
-
-  /* =========================================================================
-     Unsave (Heart Toggle) + Animated Undo Toast
-     ========================================================================= */
 
   function handleUnsave(event) {
     event.stopPropagation();
@@ -459,20 +366,17 @@
     const idx = savedConcerts.findIndex(c => c.id === concertId);
     if (idx === -1) return;
 
-    // Clear any existing undo timeout
     if (undoTimer) {
       clearTimeout(undoTimer);
       undoTimer = null;
       pendingUnsave = null;
     }
 
-    // Save item for undo
     pendingUnsave = {
       concert: Object.assign({}, savedConcerts[idx]),
       index: idx
     };
 
-    // Remove from in-memory array and localStorage
     savedConcerts.splice(idx, 1);
     writeJson(KEYS.SAVED, savedConcerts);
     syncSavedEventsKey();
@@ -490,7 +394,6 @@
     toast.classList.remove("is-hidden");
     toast.removeAttribute("aria-hidden");
 
-    // Auto-dismiss after 5 seconds
     undoTimer = setTimeout(() => {
       dismissToast();
     }, 5000);
@@ -554,11 +457,9 @@
       partnerLink.href = `event-details.html?id=${encodeURIComponent(concert.eventId || concert.id)}`;
     }
 
-    // Reset quantity
     const qtyDisplay = document.getElementById("modalQtyDisplay");
     if (qtyDisplay) qtyDisplay.textContent = "1";
 
-    // Setup Tier prices based on concert starting price
     const basePrice = concert.priceFrom || 5000;
     const vipPrice = basePrice + 4000;
 
@@ -586,7 +487,6 @@
       tierBaseTracker.dataset.price = basePrice;
     }
 
-    // Update radio option wrapper classes
     document.querySelectorAll(".sonora-tier-option").forEach(label => {
       const radio = label.querySelector("input[type='radio']");
       label.classList.toggle("is-selected", radio && radio.checked);
@@ -594,7 +494,6 @@
 
     updateModalTotal(basePrice, concert.currency);
 
-    // Show modal
     const modalEl = document.getElementById("sonoraTicketModal");
     if (modalEl && window.bootstrap) {
       bootstrap.Modal.getOrCreateInstance(modalEl).show();
@@ -657,7 +556,6 @@
         renderAll();
       });
 
-      // Keyboard arrow navigation
       btn.addEventListener("keydown", e => {
         if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
           e.preventDefault();
@@ -711,7 +609,6 @@
     if (qtyMinus) qtyMinus.addEventListener("click", () => changeQty(-1));
     if (qtyPlus)  qtyPlus.addEventListener("click", () => changeQty(+1));
 
-    // Radio changes
     const radios = document.querySelectorAll(".sonora-tier-option input[type='radio']");
     radios.forEach(radio => {
       radio.addEventListener("change", () => {
@@ -730,7 +627,6 @@
       });
     });
 
-    // Confirm Booking
     const confirmBtn = document.getElementById("btnConfirmBooking");
     if (confirmBtn) {
       confirmBtn.addEventListener("click", () => {
@@ -746,7 +642,6 @@
         const selectedTierRadio = document.querySelector(".sonora-tier-option input[type='radio']:checked");
         const tierType = selectedTierRadio ? selectedTierRadio.value : "general";
 
-        // Create new ticket record for my-tickets.html
         const existingTickets = readJson(KEYS.TICKETS, []);
         const newTicket = {
           id:        `TKT-${Math.random().toString(36).substring(2, 6).toUpperCase()}-2026`,
@@ -767,7 +662,6 @@
         existingTickets.unshift(newTicket);
         writeJson(KEYS.TICKETS, existingTickets);
 
-        // Update badge counters across the site
         if (window.SONORA_UI && typeof window.SONORA_UI.refreshBadges === "function") {
           window.SONORA_UI.refreshBadges();
         }
@@ -797,22 +691,19 @@
     }
   }
 
-  /* =========================================================================
-     Cross-Tab and Page Sync
-     ========================================================================= */
-
   function wireStorageSync() {
     window.addEventListener("storage", event => {
-      if (event.key === KEYS.SAVED || event.key === KEYS.SAVED_EVENTS) {
+      if (
+        event.key === KEYS.SAVED ||
+        event.key === KEYS.SAVED_EVENTS ||
+        event.key === "sonora_wishlist" ||
+        event.key === "wishlist"
+      ) {
         loadSaved();
         renderAll();
       }
     });
   }
-
-  /* =========================================================================
-     Initialization
-     ========================================================================= */
 
   function init() {
     loadSaved();

@@ -3,249 +3,419 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FAQs — Sonora</title>
-  <meta name="description" content="Find answers to common questions about booking tickets, refunds, transfers, payment security, and support at Sonora." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <title>FAQs | SONORA — Live Concert Tickets</title>
+  <meta name="description" content="Find answers to common questions about booking tickets, refund policy, ticket transfers and payments on SONORA — Pakistan's live concert ticketing platform." />
+
+  <!-- Bootstrap 5 CSS (no jQuery) -->
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+    integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+    crossorigin="anonymous"
+  />
+
+  <!-- Shared SONORA Theme Stylesheet -->
+  <link rel="stylesheet" href="../css/style.css" />
+  <!-- Page-Specific FAQ Stylesheet -->
   <link rel="stylesheet" href="../css/faq.css" />
 </head>
 <body>
-  <!-- 1. Navigation Bar (Header) -->
-  <header class="faq-header">
-    <div class="container header-inner">
-      <a href="index.html" class="wordmark" aria-label="Sonora Home">Sonora</a>
 
-      <nav class="main-nav" aria-label="Primary Navigation">
-        <ul class="nav-list">
-          <li><a href="index.html#events" class="nav-link">Events</a></li>
-          <li><a href="aboutus.html" class="nav-link">About</a></li>
-          <li><a href="faq.html" class="nav-link nav-link--active" aria-current="page">Help</a></li>
-        </ul>
-      </nav>
-
-      <div class="header-actions">
-        <button type="button" class="icon-btn search-toggle" aria-label="Search FAQs and events" aria-expanded="false" aria-controls="search-panel">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.9" />
-            <path d="M16.2 16.2L20.5 20.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
-          </svg>
-        </button>
-        <a href="#login" class="btn-login">Login</a>
-        <button type="button" class="mobile-menu-toggle" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-nav">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <path d="M4 7H20M4 12H20M4 17H20" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-          </svg>
-        </button>
-      </div>
-    </div>
-
-    <!-- Expandable Search Bar -->
-    <div id="search-panel" class="search-panel" hidden>
+  <!-- ============================================================
+       Sticky Top Navigation Bar (copied from _template.html)
+       ============================================================ -->
+  <header class="sticky-top">
+    <nav class="navbar navbar-expand-lg sonora-navbar" aria-label="Primary navigation">
       <div class="container">
-        <form class="search-form" role="search" id="faq-search-form">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <circle cx="11" cy="11" r="7" stroke="#A5B4FC" stroke-width="2" />
-            <path d="M16.2 16.2L20.5 20.5" stroke="#A5B4FC" stroke-width="2" stroke-linecap="round" />
-          </svg>
-          <input type="search" class="search-input" placeholder="Search FAQs (e.g., refund, transfer, payment)..." aria-label="Search FAQs" />
-          <button type="submit" class="btn-login btn-search-submit">Search</button>
-        </form>
-      </div>
-    </div>
 
-    <!-- Mobile Navigation Drawer -->
-    <div id="mobile-nav" class="mobile-nav" hidden>
-      <div class="container mobile-nav-inner">
-        <a href="index.html#events" class="mobile-nav-link">Events</a>
-        <a href="aboutus.html" class="mobile-nav-link">About</a>
-        <a href="faq.html" class="mobile-nav-link mobile-nav-link--active" aria-current="page">Help</a>
-        <a href="#login" class="btn-login mobile-login">Login</a>
+        <!-- Left: Logo + Brand Wordmark -->
+        <a class="sonora-brand" href="../index.html">
+          <img
+            src="../images/logo.svg"
+            alt="SONORA logo"
+            class="sonora-brand-logo"
+            width="40"
+            height="40"
+          />
+          <span class="sonora-brand-text">
+            <span class="sonora-brand-title">SONORA</span>
+            <span class="sonora-brand-subtitle">LIVE CONCERT TICKETS</span>
+          </span>
+        </a>
+
+        <!-- Mobile Hamburger Toggle -->
+        <button
+          class="navbar-toggler sonora-toggler"
+          type="button"
+          data-bs-toggle="collapse"
+          data-bs-target="#sonoraNavbarNav"
+          aria-controls="sonoraNavbarNav"
+          aria-expanded="false"
+          aria-label="Toggle navigation"
+        >
+          <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <!-- Collapsible Center Links + Right Actions -->
+        <div class="collapse navbar-collapse" id="sonoraNavbarNav">
+
+          <!-- Center Navigation Links -->
+          <ul class="navbar-nav mx-lg-auto my-2 my-lg-0 gap-lg-1">
+            <li class="nav-item">
+              <a
+                class="nav-link"
+                href="events.html"
+                data-nav-link
+                data-nav-match="events.html,concerts.html,event-details.html"
+              >
+                Concerts
+              </a>
+            </li>
+            <li class="nav-item">
+              <a
+                class="nav-link"
+                href="artists.html"
+                data-nav-link
+                data-nav-match="artists.html,artist-details.html"
+              >
+                Artists
+              </a>
+            </li>
+            <li class="nav-item">
+              <a
+                class="nav-link"
+                href="venues.html"
+                data-nav-link
+                data-nav-match="venues.html,venue-details.html"
+              >
+                Venues
+              </a>
+            </li>
+            <li class="nav-item">
+              <a
+                class="nav-link"
+                href="my-tickets.html"
+                data-nav-link
+                data-nav-match="my-tickets.html,checkout.html"
+              >
+                <span>My Tickets</span>
+                <span class="sonora-badge-count d-none" data-sonora-ticket-badge>0</span>
+              </a>
+            </li>
+          </ul>
+
+          <!-- Right Actions: Search Button + Sign In / Sign Up -->
+          <div class="d-flex align-items-center gap-2 sonora-nav-actions">
+            <button
+              type="button"
+              class="sonora-icon-btn"
+              data-bs-toggle="collapse"
+              data-bs-target="#sonoraSearchDrawer"
+              aria-expanded="false"
+              aria-controls="sonoraSearchDrawer"
+              aria-label="Toggle quick search"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none"
+                   viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path stroke-linecap="round" d="M20 20l-3.5-3.5" />
+              </svg>
+            </button>
+
+            <div id="sonoraAuthActions" class="d-flex align-items-center gap-2">
+              <a href="signin.html" class="btn btn-sonora-pill btn-sonora-outline">Sign In</a>
+              <a href="signup.html" class="btn btn-sonora-pill btn-sonora-primary">Sign Up</a>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </nav>
+
+    <!-- Collapsible Quick Search Bar -->
+    <div class="collapse sonora-search-drawer" id="sonoraSearchDrawer">
+      <div class="container py-3">
+        <form class="d-flex gap-2" role="search" data-sonora-search-form>
+          <label for="sonoraQuickSearchInput" class="visually-hidden">Search concerts, artists, or cities</label>
+          <input
+            id="sonoraQuickSearchInput"
+            name="search"
+            type="search"
+            class="form-control sonora-search-input"
+            placeholder="Search concerts, artists, genres, or cities..."
+            autocomplete="off"
+          />
+          <button type="submit" class="btn btn-sonora-pill btn-sonora-primary px-4">
+            Search
+          </button>
+        </form>
       </div>
     </div>
   </header>
 
-  <main>
-    <!-- 2. Hero Banner -->
-    <section class="faq-hero" aria-labelledby="faq-hero-heading">
-      <div class="faq-hero-photo" aria-hidden="true"></div>
-      <div class="faq-hero-overlay" aria-hidden="true"></div>
+  <!-- ============================================================
+       Main FAQ Content
+       ============================================================ -->
+  <main class="py-5">
+    <div class="container">
 
-      <div class="container faq-hero-content">
-        <div class="faq-hero-cluster">
-          <div class="faq-badge" aria-hidden="true">
-            <span class="faq-badge-mark">?</span>
-          </div>
-          <div class="faq-hero-text">
-            <h1 id="faq-hero-heading" class="faq-hero-title">FAQs</h1>
-            <p class="faq-hero-subtitle">Find answers to common questions.</p>
-          </div>
+      <!-- Page Header -->
+      <section class="mb-4" aria-labelledby="faqPageHeading">
+        <div class="d-flex align-items-center gap-3 mb-2">
+          <!-- Question-mark icon matching prototype -->
+          <span class="faq-page-icon" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none"
+                 viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10" />
+              <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+              <circle cx="12" cy="17" r=".5" fill="currentColor" />
+            </svg>
+          </span>
+          <h1 id="faqPageHeading" class="display-6 mb-0">FAQs</h1>
         </div>
+        <p class="text-muted-sonora mb-0">Find answers to common questions about booking, refunds, transfers and payments.</p>
+      </section>
+
+      <!-- Search + Category Filters -->
+      <section class="mb-4" aria-label="Filter frequently asked questions">
+
+        <!-- Search input -->
+        <div class="faq-search-wrap mb-3">
+          <label for="faqSearchInput" class="visually-hidden">Search FAQs</label>
+          <span class="faq-search-icon" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none"
+                 viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="7" />
+              <path stroke-linecap="round" d="M20 20l-3.5-3.5" />
+            </svg>
+          </span>
+          <input
+            id="faqSearchInput"
+            type="search"
+            class="form-control sonora-input faq-search-input"
+            placeholder="Search questions and answers..."
+            autocomplete="off"
+            aria-label="Search FAQs"
+          />
+        </div>
+
+        <!-- Category filter buttons — built by JS from the FAQ array -->
+        <div
+          id="faqCategoryFilters"
+          class="faq-category-filters"
+          role="group"
+          aria-label="Filter by category"
+        >
+          <!-- Buttons injected here by faq.js -->
+        </div>
+
+      </section>
+
+      <!-- Results counter (screen-reader + sighted) -->
+      <p id="faqResultsCount" class="text-muted-sonora small mb-3" aria-live="polite" aria-atomic="true"></p>
+
+      <!-- Accordion container — items injected by faq.js -->
+      <section aria-label="Frequently asked questions accordion">
+        <div
+          id="faqAccordion"
+          class="accordion faq-accordion"
+        >
+          <!-- FAQ items injected here by faq.js -->
+        </div>
+      </section>
+
+      <!-- No-results state (hidden by default, shown when search/filter returns nothing) -->
+      <div
+        id="faqEmptyState"
+        class="sonora-surface faq-empty p-4 p-md-5 text-center d-none"
+        role="status"
+        aria-live="polite"
+      >
+        <span class="faq-empty-icon mb-3" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="none"
+               viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7" />
+            <path stroke-linecap="round" d="M20 20l-3.5-3.5" />
+          </svg>
+        </span>
+        <h2 class="h4 mb-2">No results found</h2>
+        <p class="text-muted-sonora mb-4">
+          No questions match your search or selected category. Try a different keyword or browse all categories.
+        </p>
+        <button
+          type="button"
+          id="faqClearSearchBtn"
+          class="btn btn-sonora-pill btn-sonora-primary px-4"
+        >
+          Clear Search
+        </button>
       </div>
 
-      <svg class="hero-diagonal" viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true">
-        <polygon points="0,64 1440,0 1440,64" fill="#FFFFFF" />
-      </svg>
-    </section>
+      <!-- ============================================================
+           "For more questions" / Write your question section
+           ============================================================ -->
+      <section class="sonora-surface p-4 p-md-5 mt-5" aria-labelledby="faqAskHeading">
 
-    <!-- 3. Interactive FAQ Accordion Section -->
-    <section class="faq-section" aria-label="Frequently Asked Questions">
-      <div class="faq-container">
-        <div class="faq-list">
-          <!-- Item 1 -->
-          <div class="faq-item">
-            <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-answer-1" id="faq-question-1">
-              <span class="faq-question">How do I book tickets?</span>
-              <span class="faq-icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path class="icon-horizontal" d="M4 10H16" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
-                  <path class="icon-vertical" d="M10 4V16" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
-                </svg>
-              </span>
-            </button>
-            <div class="faq-panel" id="faq-answer-1" role="region" aria-labelledby="faq-question-1">
-              <div class="faq-panel-inner">
-                <p>
-                  Browse upcoming concerts or shows under <strong>Events</strong>, choose your preferred date and seats on the interactive venue map, and complete checkout in seconds. Once confirmed, your digital tickets are delivered instantly to your Sonora account and email.
-                </p>
-              </div>
-            </div>
+        <div class="row g-4 align-items-start">
+
+          <!-- Left: Prompt text + link to Contact page -->
+          <div class="col-12 col-lg-5">
+            <span class="sonora-tag mb-2">Still need help?</span>
+            <h2 id="faqAskHeading" class="h3 mb-2">For more questions</h2>
+            <p class="text-muted-sonora small mb-3">
+              Didn't find what you were looking for? Submit your question below and our SONORA support team will respond via email within 24 hours.
+            </p>
+            <p class="text-muted-sonora small mb-0">
+              For urgent matters, visit our
+              <a href="contact.html" class="faq-contact-link">Contact page</a>
+              to reach us directly by phone or email.
+            </p>
           </div>
 
-          <!-- Item 2 -->
-          <div class="faq-item">
-            <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-answer-2" id="faq-question-2">
-              <span class="faq-question">Can I get a refund?</span>
-              <span class="faq-icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path class="icon-horizontal" d="M4 10H16" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
-                  <path class="icon-vertical" d="M10 4V16" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
-                </svg>
-              </span>
-            </button>
-            <div class="faq-panel" id="faq-answer-2" role="region" aria-labelledby="faq-question-2">
-              <div class="faq-panel-inner">
-                <p>
-                  Under Sonora&rsquo;s <a href="ticket-guarantee.html" class="faq-inline-link">Ticket Guarantee</a>, if an event is cancelled or significantly changed, you&rsquo;ll automatically receive a full refund to your original payment method or a credit for a future event. Standard refund eligibility for other orders depends on the event organizer&rsquo;s policy shown at checkout.
-                </p>
-              </div>
-            </div>
-          </div>
+          <!-- Right: Ask a question form -->
+          <div class="col-12 col-lg-7">
 
-          <!-- Item 3 -->
-          <div class="faq-item">
-            <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-answer-3" id="faq-question-3">
-              <span class="faq-question">Are tickets transferable?</span>
-              <span class="faq-icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path class="icon-horizontal" d="M4 10H16" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
-                  <path class="icon-vertical" d="M10 4V16" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
-                </svg>
-              </span>
-            </button>
-            <div class="faq-panel" id="faq-answer-3" role="region" aria-labelledby="faq-question-3">
-              <div class="faq-panel-inner">
-                <p>
-                  Yes! For most events, you can transfer tickets securely to friends or family directly from <strong>My Tickets</strong> by entering their name and email address. Once they accept the transfer, a fresh verified barcode is issued to them at no extra cost.
-                </p>
-              </div>
-            </div>
-          </div>
+            <!-- The question form (shown by default) -->
+            <form id="faqAskForm" class="faq-ask-form" novalidate>
+              <h3 class="h5 mb-3">Write your question</h3>
 
-          <!-- Item 4 -->
-          <div class="faq-item">
-            <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-answer-4" id="faq-question-4">
-              <span class="faq-question">Is my payment secure?</span>
-              <span class="faq-icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path class="icon-horizontal" d="M4 10H16" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
-                  <path class="icon-vertical" d="M10 4V16" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
-                </svg>
-              </span>
-            </button>
-            <div class="faq-panel" id="faq-answer-4" role="region" aria-labelledby="faq-question-4">
-              <div class="faq-panel-inner">
-                <p>
-                  Absolutely. Every Sonora transaction is protected by end-to-end TLS encryption and PCI-DSS compliant payment processing. We never store your raw card numbers, and every ticket is verified for 100% authenticity before entry.
-                </p>
+              <!-- Email field -->
+              <div class="mb-3">
+                <label for="faqAskEmail" class="form-label small fw-semibold">
+                  Your Email <span class="faq-required-mark" aria-hidden="true">*</span>
+                </label>
+                <input
+                  id="faqAskEmail"
+                  name="email"
+                  type="email"
+                  class="form-control sonora-input"
+                  placeholder="you@example.com"
+                  autocomplete="email"
+                  required
+                  aria-required="true"
+                  aria-describedby="faqAskEmailError"
+                  aria-invalid="false"
+                />
+                <div id="faqAskEmailError" class="faq-field-error" aria-live="polite"></div>
               </div>
-            </div>
-          </div>
 
-          <!-- Item 5 -->
-          <div class="faq-item">
-            <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-answer-5" id="faq-question-5">
-              <span class="faq-question">How can I contact support?</span>
-              <span class="faq-icon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path class="icon-horizontal" d="M4 10H16" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
-                  <path class="icon-vertical" d="M10 4V16" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
-                </svg>
-              </span>
-            </button>
-            <div class="faq-panel" id="faq-answer-5" role="region" aria-labelledby="faq-question-5">
-              <div class="faq-panel-inner">
-                <p>
-                  Our fan support team is available 7 days a week via live chat in your Sonora account, or by email at <strong>support@sonoraevents.com</strong>. On event days, priority assistance is available right up until doors close.
-                </p>
+              <!-- Question field -->
+              <div class="mb-4">
+                <label for="faqAskQuestion" class="form-label small fw-semibold">
+                  Your Question <span class="faq-required-mark" aria-hidden="true">*</span>
+                </label>
+                <textarea
+                  id="faqAskQuestion"
+                  name="question"
+                  rows="4"
+                  class="form-control sonora-input"
+                  placeholder="Type your question here (at least 10 characters)..."
+                  required
+                  aria-required="true"
+                  aria-describedby="faqAskQuestionError"
+                  aria-invalid="false"
+                ></textarea>
+                <div id="faqAskQuestionError" class="faq-field-error" aria-live="polite"></div>
               </div>
+
+              <button type="submit" class="btn btn-sonora-pill btn-sonora-primary px-4">
+                Submit Question
+              </button>
+            </form>
+
+            <!-- Success card (hidden, shown after valid submission) -->
+            <div
+              id="faqAskSuccess"
+              class="faq-ask-success text-center py-2 d-none"
+              role="status"
+              aria-live="polite"
+            >
+              <div class="faq-success-icon mb-3" aria-hidden="true">
+                <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" fill="none"
+                     viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+              <h3 class="h4 mb-2">Question submitted!</h3>
+              <p class="text-muted-sonora small mb-4">
+                Thank you — we'll reply to your email as soon as possible.
+              </p>
+              <button
+                type="button"
+                id="faqAskAnotherBtn"
+                class="btn btn-sonora-pill btn-sonora-outline px-4"
+              >
+                Ask another question
+              </button>
             </div>
+
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+
+    </div>
   </main>
 
-  <!-- 4. Footer -->
-  <footer class="faq-footer">
-    <div class="container footer-grid">
-      <div class="footer-col-brand">
-        <a href="index.html" class="wordmark footer-wordmark" aria-label="Sonora Home">Sonora</a>
-      </div>
-
-      <div class="footer-col">
-        <h2 class="footer-heading">Quick Links</h2>
-        <ul class="footer-list">
-          <li><a href="index.html#events" class="footer-link">Events</a></li>
-          <li><a href="aboutus.html" class="footer-link">About</a></li>
-          <li><a href="faq.html" class="footer-link">FAQ</a></li>
-        </ul>
-      </div>
-
-      <div class="footer-col">
-        <h2 class="footer-heading">Support</h2>
-        <ul class="footer-list">
-          <li><a href="contact.html" class="footer-link">Contact Us</a></li>
-          <li><a href="ticket-guarantee.html" class="footer-link">Refund Policy</a></li>
-          <li><a href="ticket-guarantee.html" class="footer-link">Ticket Guarantee</a></li>
-        </ul>
-      </div>
-
-      <div class="footer-col-socials">
-        <div class="footer-socials" aria-label="Social Media">
-          <a href="https://instagram.com" class="social-link" aria-label="Instagram" target="_blank" rel="noopener noreferrer">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-              <rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor" stroke-width="1.75" />
-              <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.75" />
-              <circle cx="17.4" cy="6.6" r="1" fill="currentColor" />
-            </svg>
+  <!-- ============================================================
+       Matching Dark Footer (copied from _template.html)
+       ============================================================ -->
+  <footer class="sonora-footer">
+    <div class="container">
+      <div class="row gy-4 align-items-center justify-content-between">
+        <div class="col-lg-5">
+          <a class="sonora-brand mb-3" href="../index.html">
+            <img
+              src="../images/logo.svg"
+              alt="SONORA logo"
+              class="sonora-brand-logo"
+              width="36"
+              height="36"
+            />
+            <span class="sonora-brand-text">
+              <span class="sonora-brand-title">SONORA</span>
+              <span class="sonora-brand-subtitle">LIVE CONCERT TICKETS</span>
+            </span>
           </a>
-          <a href="https://x.com" class="social-link" aria-label="X (Twitter)" target="_blank" rel="noopener noreferrer">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-              <path d="M4 4L10.8 13.1L4.3 20H6.7L11.9 14.5L16.1 20H20L12.9 10.5L19 4H16.6L11.8 9.1L8 4H4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
-            </svg>
-          </a>
-          <a href="https://youtube.com" class="social-link" aria-label="YouTube" target="_blank" rel="noopener noreferrer">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-              <rect x="2.5" y="5.5" width="19" height="13" rx="4" stroke="currentColor" stroke-width="1.75" />
-              <path d="M10.2 9.2L15.4 12L10.2 14.8V9.2Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" />
-            </svg>
-          </a>
+          <p class="text-muted-sonora small mb-0">
+            Your gateway to live music experiences, unforgettable tours, and instant digital concert passes.
+          </p>
         </div>
+
+        <div class="col-lg-6 d-flex flex-column align-items-lg-end gap-3">
+          <ul class="sonora-footer-links">
+            <li><a href="about.html">About</a></li>
+            <li><a href="faq.html">FAQ</a></li>
+            <li><a href="contact.html">Contact</a></li>
+          </ul>
+
+          <!-- AI Image Disclosure Placeholder -->
+          <div class="sonora-ai-disclosure w-100 text-lg-end" role="note">
+            AI Image Disclosure Placeholder: Promotional artist, venue, and concert imagery used on this site may include AI-generated visuals created for academic prototype demonstration.
+          </div>
+        </div>
+      </div>
+
+      <hr class="sonora-footer-divider my-4" />
+
+      <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 small text-muted-sonora">
+        <span>&copy; <span data-sonora-year>2026</span> SONORA Live Concert Tickets. All rights reserved.</span>
+        <span>Built with Semantic HTML, Bootstrap 5 &amp; Vanilla JS.</span>
       </div>
     </div>
   </footer>
 
+  <!-- Bootstrap 5 JS Bundle (no jQuery) -->
+  <script
+    src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+    integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+    crossorigin="anonymous"
+  ></script>
+
+  <!-- Shared SONORA Data & Core Scripts -->
+  <script src="../js/data.js"></script>
+  <script src="../js/main.js"></script>
+  <!-- Page-Specific FAQ Script -->
   <script src="../js/faq.js"></script>
 </body>
 </html>

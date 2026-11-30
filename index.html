@@ -6,7 +6,7 @@
   <title>SONORA — Live Concert Tickets</title>
   <meta
     name="description"
-    content="SONORA — Feel the Beat. Live. Discover trending concerts, explore touring artists and iconic venues, and book your digital concert tickets."
+    content="SONORA — Feel the Beat. Live. Discover trending concerts, explore touring artists and iconic venues, or host your own sold-out live event."
   />
 
   <!-- Bootstrap 5 CSS (no jQuery) -->
@@ -139,6 +139,46 @@
     .sonora-artist-genre {
       color: var(--sonora-text-secondary);
       font-size: 0.825rem;
+    }
+
+    /* Host Events Spotlight Section */
+    .sonora-host-banner {
+      background:
+        radial-gradient(
+          circle at 90% 15%,
+          rgba(225, 29, 72, 0.18) 0%,
+          transparent 55%
+        ),
+        var(--sonora-bg-surface);
+      border: 1px solid var(--sonora-border-strong);
+      border-radius: var(--sonora-radius-lg);
+      box-shadow: var(--sonora-shadow-card);
+    }
+
+    .sonora-host-pill-feature {
+      background-color: var(--sonora-bg-elevated);
+      border: 1px solid var(--sonora-border);
+      border-radius: var(--sonora-radius-md);
+      padding: 1rem 1.1rem;
+      height: 100%;
+      transition: border-color var(--sonora-transition), transform var(--sonora-transition);
+    }
+
+    .sonora-host-pill-feature:hover {
+      border-color: rgba(225, 29, 72, 0.45);
+      transform: translateY(-2px);
+    }
+
+    .sonora-host-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--sonora-radius-sm);
+      background-color: var(--sonora-accent-soft);
+      color: #FDA4AF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 0.75rem;
     }
 
     @media (max-width: 575.98px) {
@@ -369,6 +409,95 @@
         ></div>
       </div>
     </section>
+
+    <!-- 4. Host Events Section (For Event Organizers) -->
+    <section class="py-5 border-top border-secondary border-opacity-25" aria-labelledby="hostEventsHeading">
+      <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+          <div>
+            <h2 id="hostEventsHeading" class="h2 mb-1">Host Events</h2>
+            <p class="text-muted-sonora mb-0">
+              Launch your next sold-out concert with instant QR ticketing and live analytics.
+            </p>
+          </div>
+          <a href="pages/host.html" class="sonora-section-link">
+            Explore Organizer Hub <span aria-hidden="true">&rarr;</span>
+          </a>
+        </div>
+
+        <div class="sonora-host-banner p-4 p-lg-5">
+          <div class="row gy-4 align-items-center">
+            <div class="col-lg-5">
+              <span class="sonora-tag mb-3">For Event Organizers</span>
+              <h3 class="h2 mb-3">Host Your Next Sold-Out Concert</h3>
+              <p class="text-muted-sonora mb-4">
+                Set up your concert page in minutes, calculate your net payout upfront, and track real-time ticket sales from one dashboard.
+              </p>
+              <div class="d-flex flex-wrap gap-2">
+                <a href="pages/host.html" class="btn btn-sonora-pill btn-sonora-primary">
+                  Host an Event
+                </a>
+                <a href="pages/create-event.html" class="btn btn-sonora-pill btn-sonora-outline">
+                  + Create Event
+                </a>
+                <a href="pages/organizer-dashboard.html" class="btn btn-sonora-pill btn-sonora-outline">
+                  Organizer Dashboard
+                </a>
+              </div>
+            </div>
+
+            <div class="col-lg-7">
+              <div class="row row-cols-1 row-cols-md-3 g-3">
+                <div class="col">
+                  <div class="sonora-host-pill-feature">
+                    <div class="sonora-host-icon" aria-hidden="true">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="7" height="7" rx="1" />
+                        <rect x="14" y="3" width="7" height="7" rx="1" />
+                        <rect x="3" y="14" width="7" height="7" rx="1" />
+                        <path stroke-linecap="round" d="M14 14h3v3h-3zM17 17h4v4h-4z" />
+                      </svg>
+                    </div>
+                    <h4 class="h6 fw-bold mb-1">Instant QR Passes</h4>
+                    <p class="small text-muted-sonora mb-0">
+                      Every ticket automatically generates a scannable digital QR pass at checkout.
+                    </p>
+                  </div>
+                </div>
+
+                <div class="col">
+                  <div class="sonora-host-pill-feature">
+                    <div class="sonora-host-icon" aria-hidden="true">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-4-8h6.5a2.5 2.5 0 0 1 0 5H9.5a2.5 2.5 0 0 0 0 5H16" />
+                      </svg>
+                    </div>
+                    <h4 class="h6 fw-bold mb-1">Payout Calculator</h4>
+                    <p class="small text-muted-sonora mb-0">
+                      Flat 5% platform fee on paid tickets with fast 3-day post-show settlements.
+                    </p>
+                  </div>
+                </div>
+
+                <div class="col">
+                  <div class="sonora-host-pill-feature">
+                    <div class="sonora-host-icon" aria-hidden="true">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 19h16M6 15l4-4 3 3 5-6" />
+                      </svg>
+                    </div>
+                    <h4 class="h6 fw-bold mb-1">Real-Time Sales</h4>
+                    <p class="small text-muted-sonora mb-0">
+                      Monitor live attendance, remaining seats, and revenue in your dashboard.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- Matching Dark Footer -->
@@ -401,9 +530,9 @@
             <li><a href="pages/contact.html">Contact</a></li>
           </ul>
 
-          <!-- AI Image Disclosure Placeholder -->
+          <!-- AI Image Disclosure -->
           <div class="sonora-ai-disclosure w-100 text-lg-end" role="note">
-            AI Image Disclosure Placeholder: Promotional artist, venue, and concert imagery used on this site may include AI-generated visuals created for academic prototype demonstration.
+            AI Image Disclosure: Promotional artist, venue, and concert imagery used on this site may include AI-generated visuals created for academic prototype demonstration.
           </div>
         </div>
       </div>

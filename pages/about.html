@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Page Title | SONORA — Live Concert Tickets</title>
-  <meta name="description" content="SONORA — Discover live concerts, explore touring artists and iconic venues, and book your tickets effortlessly." />
+  <title>About Us &amp; Ticket Guarantee | SONORA — Live Concert Tickets</title>
+  <meta name="description" content="Learn about SONORA's mission to make live concerts in Pakistan easy and safe to book. Read our ticket guarantee, refund policy, and cancellation promise." />
 
   <!-- Bootstrap 5 CSS (no jQuery) -->
   <link
@@ -16,12 +16,18 @@
 
   <!-- Shared SONORA Theme Stylesheet -->
   <link rel="stylesheet" href="../css/style.css" />
+  <!-- Page-Specific About Stylesheet -->
+  <link rel="stylesheet" href="../css/about.css" />
 </head>
 <body>
-  <!-- Sticky Top Navigation Bar -->
+
+  <!-- ============================================================
+       Sticky Top Navigation Bar (copied exactly from _template.html)
+       ============================================================ -->
   <header class="sticky-top">
     <nav class="navbar navbar-expand-lg sonora-navbar" aria-label="Primary navigation">
       <div class="container">
+
         <!-- Left: Logo + Brand Wordmark -->
         <a class="sonora-brand" href="../index.html">
           <img
@@ -52,6 +58,7 @@
 
         <!-- Collapsible Center Links + Right Actions -->
         <div class="collapse navbar-collapse" id="sonoraNavbarNav">
+
           <!-- Center Navigation Links -->
           <ul class="navbar-nav mx-lg-auto my-2 my-lg-0 gap-lg-1">
             <li class="nav-item">
@@ -108,7 +115,8 @@
               aria-controls="sonoraSearchDrawer"
               aria-label="Toggle quick search"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none"
+                   viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <circle cx="11" cy="11" r="7" />
                 <path stroke-linecap="round" d="M20 20l-3.5-3.5" />
               </svg>
@@ -119,6 +127,7 @@
               <a href="signup.html" class="btn btn-sonora-pill btn-sonora-primary">Sign Up</a>
             </div>
           </div>
+
         </div>
       </div>
     </nav>
@@ -144,22 +153,136 @@
     </div>
   </header>
 
-  <!-- Main Subpage Content Area -->
+  <!-- ============================================================
+       Main About Page Content
+       ============================================================ -->
   <main class="py-5">
     <div class="container">
-      <!-- Replace this placeholder section with page-specific content -->
-      <section class="sonora-surface p-4 p-md-5">
-        <span class="sonora-tag mb-3">Starter Template</span>
-        <h1 class="display-6 mb-3">Subpage Content Placeholder</h1>
-        <p class="text-muted-sonora mb-0">
-          Duplicate <code>pages/_template.html</code> to create a new SONORA subpage.
-          The sticky navbar, quick search, auth session controls, ticket badge counter, and dark footer are pre-wired.
-        </p>
+
+      <!-- ── Section 1: Hero ──────────────────────────────────────── -->
+      <section class="about-hero sonora-surface p-4 p-md-5 mb-5" aria-labelledby="aboutHeading">
+        <div class="row g-4 align-items-center">
+          <div class="col-12 col-lg-7">
+            <span class="sonora-tag mb-3">About SONORA</span>
+            <h1 id="aboutHeading" class="display-5 mb-3">About Us</h1>
+            <h2 class="h4 about-mission-label mb-2">Our Mission</h2>
+            <p class="about-mission-text mb-4">
+              SONORA was founded with one goal: to make attending live concerts in Pakistan easy,
+              affordable, and completely safe to book. We connect music fans across the country
+              with their favourite international and local artists — from Islamabad to Karachi —
+              through a secure, fully digital ticketing experience backed by our iron-clad
+              Ticket Guarantee.
+            </p>
+            <!-- Primary pill "Browse Events" links to events.html as required -->
+            <a href="events.html" class="btn btn-sonora-pill btn-sonora-primary px-4">
+              Browse Events
+            </a>
+          </div>
+
+          <!-- Decorative icon panel (right column, hides on small screens) -->
+          <div class="col-12 col-lg-5 d-flex justify-content-center" aria-hidden="true">
+            <div class="about-hero-graphic">
+              <svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" fill="none"
+                   viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.2">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+              </svg>
+            </div>
+          </div>
+        </div>
       </section>
+
+      <!-- ── Section 2: Stats ("For more details") ─────────────────── -->
+      <section class="mb-5" aria-labelledby="statsHeading">
+        <div class="mb-4">
+          <span class="sonora-tag mb-2">For more details</span>
+          <h2 id="statsHeading" class="h3 mb-1">SONORA by the Numbers</h2>
+          <p class="text-muted-sonora small mb-0">Growing the live music scene across Pakistan and beyond.</p>
+        </div>
+
+        <!-- Stat cards injected by about.js; fallback shown if JS fails -->
+        <div
+          id="aboutStatsGrid"
+          class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3"
+          aria-label="SONORA statistics"
+        >
+          <!-- JS renders cards here -->
+        </div>
+
+        <!-- Fallback: shown only when JS cannot render (noscript) -->
+        <noscript>
+          <div class="sonora-surface p-4 text-center">
+            <p class="text-muted-sonora mb-0">
+              Enable JavaScript to see our platform statistics.
+            </p>
+          </div>
+        </noscript>
+
+        <!-- JS-driven fallback message (hidden by default, shown if renderStats fails) -->
+        <div id="aboutStatsFallback" class="sonora-surface p-4 text-center d-none" role="status">
+          <p class="text-muted-sonora mb-0">
+            Statistics are temporarily unavailable — please refresh the page.
+          </p>
+        </div>
+      </section>
+
+      <!-- ── Section 3: Ticket Guarantee Tabs ─────────────────────── -->
+      <section class="sonora-surface p-4 p-md-5 mb-5" aria-labelledby="guaranteeHeading">
+        <div class="mb-4">
+          <span class="sonora-tag mb-2">Get our Tickets</span>
+          <h2 id="guaranteeHeading" class="h3 mb-1">Ticket Guarantee</h2>
+          <p class="text-muted-sonora small mb-0">
+            Every ticket sold on SONORA is protected by our three-part guarantee.
+          </p>
+        </div>
+
+        <!-- Bootstrap Tab nav — built by about.js from the guarantee array -->
+        <ul
+          id="guaranteeTabNav"
+          class="nav about-tab-nav mb-4"
+          role="tablist"
+          aria-label="Ticket guarantee categories"
+        >
+          <!-- Tab buttons injected by about.js -->
+        </ul>
+
+        <!-- Tab content panels — injected by about.js -->
+        <div id="guaranteeTabContent" class="tab-content about-tab-content">
+          <!-- Panels injected here -->
+        </div>
+
+        <!-- Fallback if JS fails to render tabs -->
+        <div id="guaranteeTabFallback" class="d-none" role="status">
+          <p class="text-muted-sonora">
+            Our guarantee information is temporarily unavailable — please visit our
+            <a href="contact.html" class="about-inline-link">Contact page</a> for assistance.
+          </p>
+        </div>
+      </section>
+
+      <!-- ── Section 4: Closing Call to Action ─────────────────────── -->
+      <section class="about-cta sonora-surface p-4 p-md-5 text-center" aria-labelledby="ctaHeading">
+        <h2 id="ctaHeading" class="h3 mb-2">Still have questions?</h2>
+        <p class="text-muted-sonora mb-4 mx-auto" style="max-width: 36rem;">
+          Browse our frequently asked questions or reach our Islamabad support team directly —
+          we're here to make your concert experience seamless.
+        </p>
+        <div class="d-flex flex-wrap justify-content-center gap-3">
+          <a href="faq.html" class="btn btn-sonora-pill btn-sonora-outline px-4">
+            View FAQs
+          </a>
+          <a href="contact.html" class="btn btn-sonora-pill btn-sonora-primary px-4">
+            Contact Us
+          </a>
+        </div>
+      </section>
+
     </div>
   </main>
 
-  <!-- Matching Dark Footer -->
+  <!-- ============================================================
+       Matching Dark Footer (copied exactly from _template.html)
+       ============================================================ -->
   <footer class="sonora-footer">
     <div class="container">
       <div class="row gy-4 align-items-center justify-content-between">
@@ -215,5 +338,7 @@
   <!-- Shared SONORA Data & Core Scripts -->
   <script src="../js/data.js"></script>
   <script src="../js/main.js"></script>
+  <!-- Page-Specific About Script -->
+  <script src="../js/about.js"></script>
 </body>
 </html>

@@ -1,0 +1,174 @@
+/* ==========================================================================
+   SONORA — Live Concert Tickets
+   Page-Specific Styles for pages/contact.html
+   ========================================================================== */
+
+.sonora-contact-intro {
+  max-width: 42rem;
+}
+
+/* Contact details list */
+.sonora-contact-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.sonora-contact-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+  padding: 0.95rem 1rem;
+  background-color: var(--sonora-bg-primary);
+  border: 1px solid var(--sonora-border);
+  border-radius: var(--sonora-radius-md);
+}
+
+.sonora-contact-icon {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: var(--sonora-radius-sm);
+  background-color: var(--sonora-accent-soft);
+  border: 1px solid rgba(225, 29, 72, 0.35);
+  color: #fda4af;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sonora-contact-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sonora-contact-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sonora-text-secondary);
+}
+
+.sonora-contact-value {
+  font-size: 0.975rem;
+  font-weight: 600;
+  color: var(--sonora-text-primary);
+  overflow-wrap: anywhere;
+}
+
+/* Form required indicator & draft badge */
+.sonora-required-mark {
+  color: #fb7185;
+}
+
+.sonora-draft-status {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--sonora-text-secondary);
+  background-color: var(--sonora-bg-primary);
+  border: 1px solid var(--sonora-border);
+  border-radius: var(--sonora-radius-pill);
+  padding: 0.2rem 0.7rem;
+}
+
+/* Validation states (high contrast on dark background) */
+.sonora-input.is-invalid-sonora {
+  border-color: #fb7185;
+}
+
+.sonora-input.is-invalid-sonora:focus {
+  border-color: #fb7185;
+  box-shadow: 0 0 0 0.2rem rgba(251, 113, 133, 0.28);
+}
+
+.sonora-input.is-valid-sonora {
+  border-color: #34d399;
+}
+
+.sonora-input.is-valid-sonora:focus {
+  border-color: #34d399;
+  box-shadow: 0 0 0 0.2rem rgba(52, 211, 153, 0.25);
+}
+
+.sonora-field-error {
+  min-height: 1.25rem;
+  margin-top: 0.35rem;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: #fca5a5;
+}
+
+/* Dark theme select styling */
+.sonora-select.form-select {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23A1A1AA' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 14px 10px;
+}
+
+.sonora-select option {
+  background-color: var(--sonora-bg-surface);
+  color: var(--sonora-text-primary);
+}
+
+/* Success State Card */
+.sonora-success-icon {
+  width: 60px;
+  height: 60px;
+  margin: 0 auto;
+  border-radius: var(--sonora-radius-pill);
+  background-color: rgba(52, 211, 153, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  color: #6ee7b7;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Refund Policy & Estimator */
+.sonora-refund-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.sonora-refund-rule-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.95rem;
+  background-color: var(--sonora-bg-primary);
+  border: 1px solid var(--sonora-border);
+  border-radius: var(--sonora-radius-sm);
+  font-size: 0.9rem;
+}
+
+.sonora-refund-rule-percent {
+  font-weight: 700;
+  color: #fda4af;
+  white-space: nowrap;
+}
+
+.sonora-estimator-box {
+  background-color: var(--sonora-bg-primary);
+  border: 1px solid var(--sonora-border-strong);
+  border-radius: var(--sonora-radius-md);
+}
+
+.sonora-refund-result {
+  background-color: var(--sonora-bg-surface);
+  border: 1px solid rgba(225, 29, 72, 0.4);
+  border-radius: var(--sonora-radius-sm);
+}
+
+/* Extra-small mobile screens (e.g. 360px) */
+@media (max-width: 575.98px) {
+  .sonora-refund-rule-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+  }
+}

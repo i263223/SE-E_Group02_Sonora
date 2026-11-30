@@ -1,0 +1,215 @@
+/* ==========================================================================
+   SONORA — Live Concert Tickets
+   Page-Specific Styles for pages/about.html
+   ========================================================================== */
+
+/* ── Hero Section ───────────────────────────────────────── */
+
+.about-hero {
+  /* Subtle radial accent glow behind the hero text */
+  background: radial-gradient(ellipse at 10% 60%, rgba(225, 29, 72, 0.08) 0%, transparent 65%),
+              var(--sonora-bg-surface);
+}
+
+.about-mission-label {
+  color: var(--sonora-text-primary);
+  font-weight: 700;
+}
+
+.about-mission-text {
+  color: var(--sonora-text-secondary);
+  font-size: 1.025rem;
+  line-height: 1.75;
+  max-width: 56ch;
+}
+
+/* Decorative music-note icon panel in the hero right column */
+.about-hero-graphic {
+  width: 180px;
+  height: 180px;
+  border-radius: var(--sonora-radius-lg);
+  background: radial-gradient(circle at 40% 40%, rgba(225, 29, 72, 0.18), var(--sonora-bg-elevated) 70%);
+  border: 1px solid var(--sonora-border-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(225, 29, 72, 0.7);
+}
+
+/* ── Stats Grid ─────────────────────────────────────────── */
+
+/* Individual stat card */
+.about-stat-card {
+  background-color: var(--sonora-bg-surface);
+  border: 1px solid var(--sonora-border);
+  border-radius: var(--sonora-radius-md);
+  padding: 1.5rem 1.25rem;
+  text-align: center;
+  transition: transform var(--sonora-transition), border-color var(--sonora-transition),
+              box-shadow var(--sonora-transition);
+}
+
+.about-stat-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(225, 29, 72, 0.5);
+  box-shadow: var(--sonora-shadow-card);
+}
+
+/* The icon circle above the number */
+.about-stat-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--sonora-radius-pill);
+  background-color: var(--sonora-accent-soft);
+  border: 1px solid rgba(225, 29, 72, 0.35);
+  color: #fda4af;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 0.75rem;
+}
+
+/* The animated count-up number */
+.about-stat-number {
+  font-size: clamp(1.6rem, 3.5vw, 2.25rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--sonora-text-primary);
+  line-height: 1.1;
+  display: block;
+}
+
+/* The label underneath e.g. "Concerts Hosted" */
+.about-stat-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--sonora-text-secondary);
+  margin-top: 0.3rem;
+  display: block;
+}
+
+/* ── Guarantee Tabs ─────────────────────────────────────── */
+
+/* Custom pill-style tab nav */
+.about-tab-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  border: none; /* override Bootstrap's default bottom border */
+}
+
+.about-tab-nav .nav-link {
+  border-radius: var(--sonora-radius-pill);
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 0.45rem 1.1rem;
+  border: 1px solid var(--sonora-border-strong);
+  background-color: var(--sonora-bg-primary);
+  color: var(--sonora-text-secondary);
+  transition: all var(--sonora-transition);
+  white-space: nowrap;
+}
+
+.about-tab-nav .nav-link:hover {
+  color: var(--sonora-text-primary);
+  background-color: var(--sonora-bg-elevated);
+  border-color: var(--sonora-text-secondary);
+}
+
+/* Active tab pill */
+.about-tab-nav .nav-link.active {
+  background-color: var(--sonora-accent-soft);
+  border-color: rgba(225, 29, 72, 0.55);
+  color: #fda4af;
+  box-shadow: inset 0 0 0 1px rgba(225, 29, 72, 0.4);
+}
+
+/* Focus ring for keyboard navigation */
+.about-tab-nav .nav-link:focus-visible {
+  outline: 2px solid var(--sonora-accent);
+  outline-offset: 2px;
+}
+
+/* Tab panel content */
+.about-tab-content .tab-pane {
+  animation: aboutFadeIn 0.22s ease forwards;
+}
+
+@keyframes aboutFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Guarantee panel layout: icon + heading + body */
+.about-guarantee-panel {
+  display: flex;
+  gap: 1.1rem;
+  align-items: flex-start;
+  padding: 1.5rem;
+  background-color: var(--sonora-bg-primary);
+  border: 1px solid var(--sonora-border);
+  border-radius: var(--sonora-radius-md);
+}
+
+.about-guarantee-icon {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: var(--sonora-radius-sm);
+  background-color: var(--sonora-accent-soft);
+  border: 1px solid rgba(225, 29, 72, 0.35);
+  color: #fda4af;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.about-guarantee-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--sonora-text-primary);
+  margin-bottom: 0.4rem;
+}
+
+.about-guarantee-body {
+  font-size: 0.95rem;
+  color: var(--sonora-text-secondary);
+  line-height: 1.7;
+  margin-bottom: 0;
+}
+
+/* ── Closing CTA ────────────────────────────────────────── */
+
+.about-cta {
+  background: radial-gradient(ellipse at 50% 0%, rgba(225, 29, 72, 0.08) 0%, transparent 60%),
+              var(--sonora-bg-surface);
+}
+
+/* Inline link used in fallback text */
+.about-inline-link {
+  color: #fda4af;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.about-inline-link:hover {
+  color: var(--sonora-accent);
+}
+
+/* ── Responsive: 360 px stacks everything ───────────────── */
+
+@media (max-width: 575.98px) {
+  .about-hero-graphic {
+    width: 120px;
+    height: 120px;
+  }
+
+  .about-guarantee-panel {
+    flex-direction: column;
+  }
+
+  .about-tab-nav .nav-link {
+    font-size: 0.8rem;
+    padding: 0.4rem 0.85rem;
+  }
+}

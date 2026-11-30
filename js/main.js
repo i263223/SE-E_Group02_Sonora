@@ -116,6 +116,9 @@
     if (window.SONORA_AUTH && typeof window.SONORA_AUTH.getCurrentUser === "function") {
       return window.SONORA_AUTH.getCurrentUser();
     }
+    if (window.SonoraAuth && typeof window.SonoraAuth.getCurrentUser === "function") {
+      return window.SonoraAuth.getCurrentUser();
+    }
 
     const raw = window.localStorage.getItem(STORAGE_KEYS.USER);
     if (raw) {
@@ -199,6 +202,8 @@
       signOutBtn.addEventListener("click", () => {
         if (window.SONORA_AUTH && typeof window.SONORA_AUTH.logoutUser === "function") {
           window.SONORA_AUTH.logoutUser();
+        } else if (window.SonoraAuth && typeof window.SonoraAuth.signOut === "function") {
+          window.SonoraAuth.signOut();
         } else {
           window.localStorage.removeItem(STORAGE_KEYS.USER);
           window.localStorage.removeItem(STORAGE_KEYS.LEGACY_USER);
@@ -213,12 +218,38 @@
   }
 
   /**
-   * Delegates ticket badge updates to SONORA_AUTH.updateTicketBadge (single source of truth).
+   * Delegates ticket badge updates to the shared SONORA_AUTH helper; otherwise falls back to stored tickets.
    */
   function updateTicketBadge() {
     if (window.SONORA_AUTH && typeof window.SONORA_AUTH.updateTicketBadge === "function") {
       window.SONORA_AUTH.updateTicketBadge();
     }
+
+
+    let totalCount = 0;
+    if (window.SonoraAuth && typeof window.SonoraAuth.getTicketCount === "function") {
+      totalCount = window.SonoraAuth.getTicketCount();
+    } else {
+      const ticketsKey = getTicketsKey();
+      if (ticketsKey) {
+        const tickets = readStorageJson(ticketsKey, []);
+        if (Array.isArray(tickets)) {
+          totalCount = tickets.reduce((total, item) => {
+            const qty =
+              item && typeof item.quantity === "number" && item.quantity > 0
+                ? item.quantity
+                : 1;
+            return total + qty;
+          }, 0);
+        }
+      }
+    }
+
+    badges.forEach((badge) => {
+      badge.textContent = totalCount > 99 ? "99+" : String(totalCount);
+      badge.classList.remove("d-none");
+      badge.setAttribute("aria-label", `${totalCount} ${totalCount === 1 ? "ticket" : "tickets"}`);
+    });
   }
 
   /**

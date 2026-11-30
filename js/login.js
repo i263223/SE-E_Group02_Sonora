@@ -516,7 +516,8 @@
       completeAuthentication(
         signInSuccess,
         `Welcome back, ${resolvedName}! Opening your tickets...`,
-        submitBtn
+        submitBtn,
+        false
       );
     });
 
@@ -654,6 +655,13 @@
         }
         if (window.SONORA_AUTH && typeof window.SONORA_AUTH.logoutUser === "function") {
           window.SONORA_AUTH.logoutUser();
+        } else if (window.SonoraAuth && typeof window.SonoraAuth.signOut === "function") {
+          window.SonoraAuth.signOut();
+        } else {
+          window.localStorage.removeItem(USER_STORAGE_KEY);
+          window.localStorage.removeItem("currentUser");
+          window.localStorage.removeItem("isLoggedIn");
+          window.localStorage.removeItem("user");
         }
         if (window.SONORA_UI && typeof window.SONORA_UI.refreshAuth === "function") {
           window.SONORA_UI.refreshAuth();

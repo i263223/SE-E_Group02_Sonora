@@ -1,10 +1,11 @@
 /**
  * SONORA — Live Concert Tickets
- * Shared Client-Side Authentication & Per-Account Storage Helper (js/auth.js)
+ * Shared Client-Side Authentication, Tickets & Saved Concerts Helper (js/auth.js)
  *
  * Storage schema:
  *  - sonora_users: Array of { name, email, password, tickets: [], saved: [], createdAt }
  *  - sonora_current_user: Active session object { name, email, keepSignedIn, signedInAt }
+ * Newly registered accounts start with no tickets or saved concerts.
  */
 
 (function () {
@@ -12,7 +13,11 @@
 
   const STORAGE_KEYS = {
     USERS: "sonora_users",
-    CURRENT_USER: "sonora_current_user"
+    CURRENT_USER: "sonora_current_user",
+    USER: "sonora_user",
+    ACCOUNTS: "sonora_accounts",
+    CART: "sonora_cart",
+    SAVED_GUEST: "savedEvents"
   };
 
   const LEGACY_SESSION_KEYS = [
@@ -21,6 +26,14 @@
     "isLoggedIn",
     "user"
   ];
+
+  const LEGACY_DUMMY_TICKET_IDS = new Set([
+    "TKT-9F3A-2026",
+    "TKT-4C10-2026",
+    "TKT-A3D1-2026",
+    "TKT-B72F-2026",
+    "TKT-C8E0-2026"
+  ]);
 
   function normalizeEmail(email) {
     return String(email || "").trim().toLowerCase();
@@ -256,7 +269,9 @@
 
   function getUserTickets() {
     const user = getCurrentUser();
-    return user && Array.isArray(user.tickets) ? user.tickets.slice() : [];
+    return user && Array.isArray(user.tickets)
+      ? user.tickets.filter((ticket) => !ticket || !LEGACY_DUMMY_TICKET_IDS.has(String(ticket.id))).slice()
+      : [];
   }
 
   function getTicketTime(ticket) {
@@ -332,7 +347,9 @@
   }
 
   function saveUserTickets(ticketsArray) {
-    const nextTickets = Array.isArray(ticketsArray) ? ticketsArray : [];
+    const nextTickets = Array.isArray(ticketsArray)
+      ? ticketsArray.filter((ticket) => !ticket || !LEGACY_DUMMY_TICKET_IDS.has(String(ticket.id)))
+      : [];
     const updated = updateCurrentUser((user) => {
       user.tickets = nextTickets;
       return user;
@@ -363,6 +380,26 @@
     return Boolean(updated);
   }
 
+  function getTicketsKey() {
+    return getCurrentUser() ? STORAGE_KEYS.USERS : null;
+  }
+
+  function getSavedKey() {
+    return getCurrentUser() ? STORAGE_KEYS.USERS : null;
+  }
+
+  const ticketList = () => getUserTickets();
+  const saveTicketList = (items) => {
+    saveUserTickets(items);
+    return getUserTickets();
+  };
+  const addTicketList = (items) => addUserTickets(Array.isArray(items) ? items : [items]) || [];
+  const savedList = () => getUserSaved();
+  const saveSavedList = (items) => {
+    saveUserSaved(items);
+    return getUserSaved();
+  };
+
   window.SONORA_AUTH = {
     STORAGE_KEYS: STORAGE_KEYS,
     getUsers: getUsers,
@@ -380,6 +417,47 @@
     addUserTickets: addUserTickets,
     getUserSaved: getUserSaved,
     saveUserSaved: saveUserSaved
+  };
+
+  window.SonoraAuth = {
+    STORAGE_KEYS: STORAGE_KEYS,
+    getCurrentUser: getCurrentUser,
+    isLoggedIn: isLoggedIn,
+    getTicketsKey: getTicketsKey,
+    getSavedKey: getSavedKey,
+    register: (name, email) => {
+      const existing = findUserByEmail(email);
+      if (existing) {
+        setCurrentSession(existing, true);
+        return getCurrentUser();
+      }
+      const result = registerUser({ name, email, password: "" });
+      return result.ok ? result.user : null;
+    },
+    login: (email, keepSignedIn) => {
+      const user = findUserByEmail(email);
+      if (!user) return null;
+      setCurrentSession(user, keepSignedIn);
+      return user;
+    },
+    signOut: logoutUser,
+    getTickets: ticketList,
+    saveTickets: saveTicketList,
+    addTicket: (ticket) => addTicketList([ticket]),
+    addTickets: addTicketList,
+    getTicketCount: getTicketCount,
+    getSavedConcerts: savedList,
+    saveSavedConcerts: saveSavedList,
+    saveConcert: (concert) => saveUserSaved(getUserSaved().concat([concert])) && getUserSaved(),
+    removeSavedConcert: (id) => saveUserSaved(getUserSaved().filter((item) => item.id !== id)) && getUserSaved(),
+    toggleSavedConcert: (concert) => {
+      const id = typeof concert === "string" ? concert : concert && concert.id;
+      const saved = getUserSaved();
+      const exists = saved.some((item) => item && item.id === id);
+      saveUserSaved(exists ? saved.filter((item) => item.id !== id) : saved.concat([concert]));
+      return !exists;
+    },
+    isConcertSaved: (id) => getUserSaved().some((item) => item && item.id === id)
   };
 
   window.getTicketCount = getTicketCount;

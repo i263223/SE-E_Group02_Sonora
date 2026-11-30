@@ -13,6 +13,17 @@
     SAVED_EVENTS: "savedEvents"
   };
 
+
+  function resolveTicketsKey() {
+    if (window.SonoraAuth && typeof window.SonoraAuth.getTicketsKey === "function") {
+      return window.SonoraAuth.getTicketsKey();
+    }
+    return (window.SONORA_UI && typeof window.SONORA_UI.getTicketsKey === "function")
+      ? window.SONORA_UI.getTicketsKey()
+      : (typeof getTicketsKey === "function" ? getTicketsKey() : null);
+  }
+
+
   let savedConcerts = [];
   let activeFilter  = "all";
   let activeSort    = "date-added";
@@ -181,8 +192,12 @@
   }
 
   function loadSaved() {
-    if (!isLoggedIn()) {
-      savedConcerts = [];
+    if (window.SONORA_AUTH && typeof window.SONORA_AUTH.getUserSaved === "function") {
+      savedConcerts = window.SONORA_AUTH.getUserSaved().map(normalizeSavedConcert);
+      return;
+    }
+    if (window.SonoraAuth && typeof window.SonoraAuth.getSavedConcerts === "function") {
+      savedConcerts = window.SonoraAuth.getSavedConcerts().map(normalizeSavedConcert);
       return;
     }
 
@@ -384,7 +399,7 @@
               <circle cx="11" cy="11" r="7"/>
               <path stroke-linecap="round" d="M20 20l-3.5-3.5"/>
             </svg>
-            Explore Concerts
+            Browse Concerts
           </a>
         </div>
       </div>
@@ -486,6 +501,11 @@
     savedConcerts.splice(idx, 1);
     if (window.SONORA_AUTH && typeof window.SONORA_AUTH.saveUserSaved === "function") {
       window.SONORA_AUTH.saveUserSaved(savedConcerts);
+    } else if (window.SonoraAuth && typeof window.SonoraAuth.saveSavedConcerts === "function") {
+      window.SonoraAuth.saveSavedConcerts(savedConcerts);
+    } else {
+      writeJson(KEYS.SAVED, savedConcerts);
+      syncSavedEventsKey();
     }
 
     renderAll();
@@ -524,6 +544,11 @@
     savedConcerts.splice(index, 0, concert);
     if (window.SONORA_AUTH && typeof window.SONORA_AUTH.saveUserSaved === "function") {
       window.SONORA_AUTH.saveUserSaved(savedConcerts);
+    } else if (window.SonoraAuth && typeof window.SonoraAuth.saveSavedConcerts === "function") {
+      window.SonoraAuth.saveSavedConcerts(savedConcerts);
+    } else {
+      writeJson(KEYS.SAVED, savedConcerts);
+      syncSavedEventsKey();
     }
 
     dismissToast();
@@ -704,6 +729,8 @@
     btn.addEventListener("click", () => {
       if (window.SONORA_AUTH && typeof window.SONORA_AUTH.logoutUser === "function") {
         window.SONORA_AUTH.logoutUser();
+      } else if (window.SonoraAuth && typeof window.SonoraAuth.signOut === "function") {
+        window.SonoraAuth.signOut();
       } else {
         window.localStorage.removeItem(KEYS.USER);
         window.localStorage.removeItem("currentUser");
@@ -772,24 +799,62 @@
         const selectedTierRadio = document.querySelector(".sonora-tier-option input[type='radio']:checked");
         const tierType = selectedTierRadio ? selectedTierRadio.value : "general";
 
+        const ticketsKey = resolveTicketsKey();
+        if (!ticketsKey) {
+          alert("Please sign in or create an account to book tickets.");
+          window.location.href = "login.html?redirect=saved.html";
+          return;
+        }
+
+        const concertId = currentModalConcert.eventId || currentModalConcert.concertId || "";
+        const catalogDetails =
+          concertId &&
+          window.SonoraAuth &&
+          typeof window.SonoraAuth.buildConcertDetails === "function"
+            ? window.SonoraAuth.buildConcertDetails(concertId)
+            : null;
+
+        const baseTitle = (catalogDetails && catalogDetails.title) || currentModalConcert.title;
+        const baseArtist = (catalogDetails && catalogDetails.artist) || currentModalConcert.artist;
+        const baseDateIso = (catalogDetails && catalogDetails.date) || currentModalConcert.isoDate || "";
+        const baseDateLabel = (catalogDetails && catalogDetails.dateLabel) || currentModalConcert.dateLabel;
+        const baseTimeLabel = (catalogDetails && catalogDetails.timeLabel) || currentModalConcert.timeLabel || "8:00 PM";
+        const baseVenue = (catalogDetails && catalogDetails.venue) || currentModalConcert.venue || "Sonora Arena";
+        const baseCity = (catalogDetails && catalogDetails.city) || currentModalConcert.city || "";
+        const basePrice = (catalogDetails && catalogDetails.price) || currentModalConcert.priceFrom || 50;
+        const finalUnitPrice = Number.isFinite(unitPrice) && unitPrice > 0 ? unitPrice : basePrice;
+
+
         const newTicket = {
-          id:        `TKT-${Math.random().toString(36).substring(2, 6).toUpperCase()}-2026`,
-          status:    "upcoming",
-          tier:      tierType === "vip" ? "VIP" : "GA",
-          title:     currentModalConcert.title,
-          artist:    currentModalConcert.artist,
-          dateLabel: currentModalConcert.dateLabel,
-          timeLabel: currentModalConcert.timeLabel || "8:00 PM",
-          venue:     currentModalConcert.venue || "Sonora Arena",
-          city:      currentModalConcert.city || "Los Angeles",
-          seat:      tierType === "vip" ? "VIP Section · Row A" : "General Admission",
-          quantity:  qty,
-          priceEach: unitPrice,
-          currency:  "$"
+          id:           `TKT-${Math.random().toString(36).substring(2, 6).toUpperCase()}-2026`,
+          concertId:    concertId,
+          status:       "upcoming",
+          tier:         tierType === "vip" ? "VIP" : "GA",
+          title:        baseTitle,
+          concertTitle: baseTitle,
+          artist:       baseArtist,
+          artistName:   baseArtist,
+          date:         baseDateIso,
+          dateLabel:    baseDateLabel,
+          timeLabel:    baseTimeLabel,
+          venue:        baseVenue,
+          city:         baseCity,
+          venueLabel:   baseCity ? `${baseVenue}, ${baseCity}` : baseVenue,
+          seat:         tierType === "vip" ? "VIP Section · Row A" : "General Admission",
+          quantity:     qty,
+          priceEach:    finalUnitPrice,
+          subtotal:     Math.round(finalUnitPrice * qty * 100) / 100,
+          currency:     "$"
         };
 
         if (window.SONORA_AUTH && typeof window.SONORA_AUTH.addUserTickets === "function") {
           window.SONORA_AUTH.addUserTickets([newTicket]);
+        } else if (window.SonoraAuth && typeof window.SonoraAuth.addTicket === "function") {
+          window.SonoraAuth.addTicket(newTicket);
+        } else {
+          const existingTickets = readJson(ticketsKey, []);
+          existingTickets.unshift(newTicket);
+          writeJson(ticketsKey, existingTickets);
         }
 
         if (window.SONORA_AUTH && typeof window.SONORA_AUTH.updateTicketBadge === "function") {
@@ -823,8 +888,19 @@
 
   function wireStorageSync() {
     window.addEventListener("storage", event => {
+      const userSavedKey =
+        window.SonoraAuth && typeof window.SonoraAuth.getSavedKey === "function"
+          ? window.SonoraAuth.getSavedKey()
+          : null;
       if (
+
         !event.key ||
+        event.key === KEYS.SAVED ||
+        event.key === KEYS.SAVED_EVENTS ||
+        event.key === "sonora_wishlist" ||
+        event.key === "wishlist" ||
+        event.key === KEYS.USER ||
+        (userSavedKey && event.key === userSavedKey) ||
         (window.SONORA_AUTH &&
           (event.key === window.SONORA_AUTH.STORAGE_KEYS.CURRENT_USER ||
             event.key === window.SONORA_AUTH.STORAGE_KEYS.USERS))

@@ -4,11 +4,11 @@
  *
  * Features:
  *  1. Account sub-nav Sign Out handler
- *  2. localStorage ticket sync with sample data seeding
+ *  2. SonoraAuth / per-user localStorage ticket sync (empty by default for new users)
  *  3. Dynamic filter tabs (Upcoming / Past) with live counts
  *  4. Data-driven ticket card rendering with QR code (pure SVG)
  *  5. QR modal, PDF receipt modal, Transfer modal with live validation
- *  6. Empty-state rendering + "Load Sample Tickets" testing button
+ *  6. Empty-state rendering with Browse Concerts link
  *  7. Full keyboard / ARIA accessibility
  */
 
@@ -19,94 +19,22 @@
      Constants & Storage Keys
      ========================================================================= */
 
-  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  const KEYS = {
+    USER: "sonora_user",
+    CART: "sonora_cart"
+  };
 
-  /* =========================================================================
-     Sample Ticket Data
-     ========================================================================= */
-
-  const SAMPLE_TICKETS = [
-    /* ── Upcoming 1 ── */
-    {
-      id:        "TKT-9F3A-2026",
-      status:    "upcoming",
-      tier:      "GA",
-      title:     "Around the World",
-      artist:    "Tame Impala",
-      dateLabel: "Wed, 9 Dec 2026",
-      timeLabel: "9:00 PM",
-      venue:     "Sonora Arena",
-      city:      "Los Angeles",
-      seat:      "General Admission",
-      quantity:  2,
-      priceEach: 50,
-      currency:  "$"
-    },
-    /* ── Upcoming 2 ── */
-    {
-      id:        "TKT-4C10-2026",
-      status:    "upcoming",
-      tier:      "VIP",
-      title:     "Audio Frenzy",
-      artist:    "Neon Harbor",
-      dateLabel: "Fri, 20 Dec 2026",
-      timeLabel: "7:00 PM",
-      venue:     "Sonora Hall",
-      city:      "Port",
-      seat:      "VIP · Row B · Seat 12",
-      quantity:  1,
-      priceEach: 120,
-      currency:  "$"
-    },
-    /* ── Past 1 ── */
-    {
-      id:        "TKT-A3D1-2026",
-      status:    "past",
-      tier:      "GA",
-      title:     "Midnight Neon Tour",
-      artist:    "Aria Vance",
-      dateLabel: "Sat, 18 Oct 2026",
-      timeLabel: "8:00 PM",
-      venue:     "Obsidian Arena",
-      city:      "New York",
-      seat:      "General Admission",
-      quantity:  1,
-      priceEach: 89,
-      currency:  "$"
-    },
-    /* ── Past 2 ── */
-    {
-      id:        "TKT-B72F-2026",
-      status:    "past",
-      tier:      "GA",
-      title:     "Electric Afterglow Live",
-      artist:    "The Velvet Static",
-      dateLabel: "Fri, 7 Nov 2026",
-      timeLabel: "8:30 PM",
-      venue:     "The Echo Foundry",
-      city:      "Chicago",
-      seat:      "General Admission",
-      quantity:  2,
-      priceEach: 64.5,
-      currency:  "$"
-    },
-    /* ── Past 3 ── */
-    {
-      id:        "TKT-C8E0-2026",
-      status:    "past",
-      tier:      "VIP",
-      title:     "Subzero Frequency",
-      artist:    "Kaelen Frost",
-      dateLabel: "Sat, 15 Nov 2026",
-      timeLabel: "9:30 PM",
-      venue:     "Velvet Hall",
-      city:      "Los Angeles",
-      seat:      "VIP · Row A · Seat 4",
-      quantity:  1,
-      priceEach: 95,
-      currency:  "$"
+  function resolveTicketsKey() {
+    if (window.SonoraAuth && typeof window.SonoraAuth.getTicketsKey === "function") {
+      return window.SonoraAuth.getTicketsKey();
     }
-  ];
+    return (window.SONORA_UI && typeof window.SONORA_UI.getTicketsKey === "function")
+      ? window.SONORA_UI.getTicketsKey()
+      : (typeof getTicketsKey === "function" ? getTicketsKey() : null);
+  }
+
+
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
   /* =========================================================================
      Helpers
@@ -238,8 +166,10 @@
     btn.addEventListener("click", () => {
       if (window.SONORA_AUTH && typeof window.SONORA_AUTH.logoutUser === "function") {
         window.SONORA_AUTH.logoutUser();
+      } else if (window.SonoraAuth && typeof window.SonoraAuth.signOut === "function") {
+        window.SonoraAuth.signOut();
       } else {
-        window.localStorage.removeItem("sonora_user");
+        window.localStorage.removeItem(KEYS.USER);
         window.localStorage.removeItem("currentUser");
         window.localStorage.removeItem("isLoggedIn");
         window.localStorage.removeItem("user");
@@ -285,13 +215,19 @@
     if (!t || typeof t !== "object") return t;
 
     const norm = Object.assign({}, t);
+    const catalog =
+      norm.concertId &&
+      window.SonoraAuth &&
+      typeof window.SonoraAuth.buildConcertDetails === "function"
+        ? window.SonoraAuth.buildConcertDetails(norm.concertId)
+        : null;
 
-    // Title & Artist (accommodates checkout schema: concertTitle / artistName)
-    norm.title  = norm.title || norm.concertTitle || "Concert Ticket";
-    norm.artist = norm.artist || norm.artistName || "Featured Artist";
+    // Title & Artist (prefers canonical SONORA_DATA catalog match when concertId exists)
+    norm.title  = (catalog && catalog.title) || norm.title || norm.concertTitle || "Concert Ticket";
+    norm.artist = (catalog && catalog.artist) || norm.artist || norm.artistName || "Featured Artist";
 
     // Retain ISO date string for date-based filtering/sorting
-    norm.date = norm.date || (t.isoDate ? t.isoDate : "");
+    norm.date = norm.date || (catalog && catalog.date) || (t.isoDate ? t.isoDate : "");
 
     // Date & Time formatting from ISO date (e.g. "2026-12-19T18:30:00")
     if ((!norm.dateLabel || !norm.timeLabel) && norm.date) {
@@ -317,8 +253,11 @@
     norm.dateLabel = norm.dateLabel || "Date TBA";
     norm.timeLabel = norm.timeLabel || "Time TBA";
 
-    // Venue & City (accommodates checkout schema: venueLabel "Sonora Arena, Los Angeles")
-    if (!norm.venue && norm.venueLabel) {
+    // Venue & City (accommodates catalog and checkout schema)
+    if (catalog) {
+      norm.venue = catalog.venue || norm.venue;
+      norm.city  = catalog.city !== undefined ? catalog.city : norm.city;
+    } else if (!norm.venue && norm.venueLabel) {
       const parts = norm.venueLabel.split(",").map(s => s.trim());
       norm.venue = parts[0] || norm.venueLabel;
       norm.city  = parts.slice(1).join(", ") || "";
@@ -358,7 +297,7 @@
   }
 
   /* =========================================================================
-     Load / Seed Tickets
+     Load Tickets (Real User Purchases Only)
      ========================================================================= */
 
   function loadTickets() {
@@ -366,18 +305,21 @@
       tickets = [];
       return;
     }
-    const stored = window.SONORA_AUTH.getUserTickets();
-    tickets = Array.isArray(stored) ? stored.map(normalizeTicket) : [];
-  }
-
-  function seedSampleTickets() {
-    if (!isLoggedIn()) {
+    if (window.SONORA_AUTH && typeof window.SONORA_AUTH.getUserTickets === "function") {
+      tickets = window.SONORA_AUTH.getUserTickets().map(normalizeTicket);
       return;
     }
-    tickets = SAMPLE_TICKETS.map(t => normalizeTicket(Object.assign({}, t)));
-    window.SONORA_AUTH.saveUserTickets(tickets);
-    renderAll();
-    refreshTicketBadge();
+    if (window.SonoraAuth && typeof window.SonoraAuth.getTickets === "function") {
+      tickets = window.SonoraAuth.getTickets().map(normalizeTicket);
+      return;
+    }
+    const key = resolveTicketsKey();
+    if (!key) {
+      tickets = [];
+      return;
+    }
+    const stored = window.SONORA_AUTH.getUserTickets();
+    tickets = Array.isArray(stored) ? stored.map(normalizeTicket) : [];
   }
 
   /* =========================================================================
@@ -574,10 +516,6 @@
             <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M20 20l-3.5-3.5"/></svg>
             Browse Concerts
           </a>
-          <button type="button" id="btnLoadSamples" class="btn btn-sonora-pill btn-sonora-outline" aria-label="Load sample tickets for demonstration">
-            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m-8-8h16"/></svg>
-            Load Sample Tickets
-          </button>
         </div>
       </div>
     `;
@@ -631,11 +569,6 @@
 
     if (filtered.length === 0) {
       container.innerHTML = renderEmptyState(activeFilter);
-      /* Wire "Load Sample Tickets" */
-      const loadBtn = document.getElementById("btnLoadSamples");
-      if (loadBtn) {
-        loadBtn.addEventListener("click", seedSampleTickets);
-      }
       return;
     }
 
@@ -787,7 +720,7 @@
       }
       const recipientEmail = emailInput.value.trim();
 
-      /* Update ticket in localStorage */
+      /* Update ticket in SonoraAuth / localStorage */
       const idx = tickets.findIndex(t => t.id === ticket.id);
       if (idx !== -1) {
         tickets[idx] = Object.assign({}, tickets[idx], {
@@ -796,6 +729,13 @@
         });
         if (window.SONORA_AUTH && typeof window.SONORA_AUTH.saveUserTickets === "function") {
           window.SONORA_AUTH.saveUserTickets(tickets);
+        } else if (window.SonoraAuth && typeof window.SonoraAuth.saveTickets === "function") {
+          window.SonoraAuth.saveTickets(tickets);
+        } else {
+          const key = resolveTicketsKey();
+          if (key) {
+            writeJson(key, tickets);
+          }
         }
         refreshTicketBadge();
       }

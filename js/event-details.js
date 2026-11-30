@@ -509,8 +509,10 @@
    * Updates the Save Event button text, active class, and ARIA state.
    */
   function syncSaveButtonState(saveBtn, eventId) {
-    const savedIds = readSavedEvents();
-    const isSaved = savedIds.includes(eventId);
+    const isSaved =
+      window.SonoraAuth && typeof window.SonoraAuth.isConcertSaved === "function"
+        ? window.SonoraAuth.isConcertSaved(eventId)
+        : readSavedEvents().includes(eventId);
 
     saveBtn.classList.toggle("is-saved", isSaved);
     saveBtn.setAttribute("aria-pressed", isSaved ? "true" : "false");
@@ -685,16 +687,24 @@
       syncSaveButtonState(saveEventBtn, concert.id);
 
       saveEventBtn.addEventListener("click", () => {
-        const currentSaved = readSavedEvents();
-        const nextSaved = currentSaved.includes(concert.id)
-          ? currentSaved.filter((id) => id !== concert.id)
-          : [...currentSaved, concert.id];
-        writeSavedEvents(nextSaved);
+        if (window.SonoraAuth && typeof window.SonoraAuth.toggleSavedConcert === "function") {
+          window.SonoraAuth.toggleSavedConcert(concert.id);
+        } else {
+          const currentSaved = readSavedEvents();
+          const nextSaved = currentSaved.includes(concert.id)
+            ? currentSaved.filter((id) => id !== concert.id)
+            : [...currentSaved, concert.id];
+          writeSavedEvents(nextSaved);
+        }
         syncSaveButtonState(saveEventBtn, concert.id);
       });
 
       window.addEventListener("storage", (event) => {
-        if (event.key === SAVED_EVENTS_KEY) {
+        const userSavedKey =
+          window.SonoraAuth && typeof window.SonoraAuth.getSavedKey === "function"
+            ? window.SonoraAuth.getSavedKey()
+            : null;
+        if (event.key === SAVED_EVENTS_KEY || event.key === "sonora_user" || (userSavedKey && event.key === userSavedKey)) {
           syncSaveButtonState(saveEventBtn, concert.id);
         }
       });

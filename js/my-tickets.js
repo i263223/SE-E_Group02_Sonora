@@ -277,6 +277,9 @@
     norm.title  = norm.title || norm.concertTitle || "Concert Ticket";
     norm.artist = norm.artist || norm.artistName || "Featured Artist";
 
+    // Retain ISO date string for date-based filtering/sorting
+    norm.date = norm.date || (t.isoDate ? t.isoDate : "");
+
     // Date & Time formatting from ISO date (e.g. "2026-12-19T18:30:00")
     if ((!norm.dateLabel || !norm.timeLabel) && norm.date) {
       const d = new Date(norm.date);
@@ -314,7 +317,7 @@
     if (!norm.seat) {
       const parts = [];
       if (Array.isArray(norm.seats) && norm.seats.length > 0) {
-        parts.push(norm.seats.map(s => s.seatId || s.section || "Reserved Seat").join(", "));
+        parts.push(norm.seats.map(s => s.seatId ? `${s.section || ""} ${s.seatId}`.trim() : (s.section || "Reserved Seat")).join(", "));
       }
       if (norm.gaQuantity) {
         parts.push(norm.gaQuantity > 1 ? `General Admission (${norm.gaQuantity})` : "General Admission");
@@ -330,12 +333,12 @@
       norm.tier = hasVip ? "VIP" : "GA";
     }
 
-    // Quantity, Pricing & Currency
-    norm.currency = norm.currency || "PKR";
+    // Quantity, Pricing & Unified Currency ($)
+    norm.currency = "$";
     norm.quantity = Number(norm.quantity) || 1;
-    if (typeof norm.priceEach !== "number") {
+    if (typeof norm.priceEach !== "number" || Number.isNaN(norm.priceEach)) {
       const sub = typeof norm.subtotal === "number" ? norm.subtotal : 0;
-      norm.priceEach = norm.quantity > 0 ? Math.round(sub / norm.quantity) : sub;
+      norm.priceEach = norm.quantity > 0 ? Math.round((sub / norm.quantity) * 100) / 100 : sub;
     }
 
     return norm;
@@ -345,74 +348,10 @@
      Load / Seed Tickets
      ========================================================================= */
 
-  function normalizeTicketRecord(ticket) {
-    if (!ticket || typeof ticket !== "object") {
-      return ticket;
-    }
-
-    // Handle checkout.js ticket payloads if present in sonora_tickets
-    if (ticket.concertTitle && !ticket.title) {
-      const qty = Number(ticket.quantity) > 0 ? Number(ticket.quantity) : 1;
-      const unitPrice =
-        Number(ticket.subtotal) > 0
-          ? Number(ticket.subtotal) / qty
-          : Number(ticket.gaUnitPrice) || 75;
-      const hasVip =
-        Array.isArray(ticket.seats) &&
-        ticket.seats.some((s) => String(s.section || "").toUpperCase().includes("VIP"));
-      const seatLabel = Array.isArray(ticket.seats) && ticket.seats.length > 0
-        ? ticket.seats.map((s) => `${s.section} ${s.seatId}`).join(", ")
-        : "General Admission";
-      const parsedDate = ticket.date ? new Date(ticket.date) : null;
-      const validDate = parsedDate && !Number.isNaN(parsedDate.getTime());
-
-      return {
-        id: ticket.id || `TKT-${Date.now().toString(36).toUpperCase()}`,
-        status: ticket.status === "past" ? "past" : "upcoming",
-        tier: hasVip ? "VIP" : "GA",
-        title: ticket.concertTitle,
-        artist: ticket.artistName || "Featured Artist",
-        dateLabel: validDate
-          ? parsedDate.toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short", year: "numeric" })
-          : "Date TBA",
-        timeLabel: validDate
-          ? parsedDate.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
-          : "8:00 PM",
-        venue: ticket.venueLabel || "Sonora Arena",
-        city: "",
-        seat: seatLabel,
-        quantity: qty,
-        priceEach: Math.round(unitPrice * 100) / 100,
-        currency: "$"
-      };
-    }
-
-    const rawCurrency = String(ticket.currency || "").trim().toUpperCase();
-    const numericPrice = Number(ticket.priceEach || 0);
-    const isLegacyPkr =
-      rawCurrency === "PKR" ||
-      rawCurrency === "RS" ||
-      rawCurrency === "RS." ||
-      (numericPrice >= 500 && rawCurrency !== "$" && rawCurrency !== "USD");
-
-    if (isLegacyPkr) {
-      return Object.assign({}, ticket, {
-        priceEach: Math.round((numericPrice / 100) * 100) / 100,
-        currency: "$"
-      });
-    }
-
-    return Object.assign({}, ticket, { currency: "$" });
-  }
-
   function loadTickets() {
     const stored = readJson(KEYS.TICKETS, null);
-    if (Array.isArray(stored) && stored.length > 0) {
-      const normalized = stored.map(normalizeTicketRecord);
-      tickets = normalized;
-      if (JSON.stringify(normalized) !== JSON.stringify(stored)) {
-        writeJson(KEYS.TICKETS, tickets);
-      }
+    if (Array.isArray(stored)) {
+      tickets = stored.map(normalizeTicket);
     } else {
       tickets = [];
     }

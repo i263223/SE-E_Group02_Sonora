@@ -123,8 +123,8 @@
         (typeof storedUser === "object" && (storedUser.name || storedUser.email)));
 
     if (!isValidUser) {
-      const signInHref = getPagePath("signin.html");
-      const signUpHref = getPagePath("signup.html");
+      const signInHref = getPagePath("login.html");
+      const signUpHref = `${getPagePath("login.html")}#signup`;
       authContainer.innerHTML = `
         <a href="${signInHref}" class="btn btn-sonora-pill btn-sonora-outline">Sign In</a>
         <a href="${signUpHref}" class="btn btn-sonora-pill btn-sonora-primary">Sign Up</a>

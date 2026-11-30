@@ -111,7 +111,7 @@
     }
 
     if (rawId === null || rawId === undefined || !String(rawId).trim()) {
-      return artists[0] || null;
+      return artists.find((artist) => String(artist.id).toLowerCase() === "art-1") || artists[0] || null;
     }
 
     const query = String(rawId).trim();

@@ -181,6 +181,10 @@
       margin-bottom: 0.75rem;
     }
 
+    .hidden-card {
+      display: none;
+    }
+
     @media (max-width: 575.98px) {
       .sonora-hero {
         padding: 4rem 0 3.25rem;
@@ -383,8 +387,20 @@
 
         <div
           id="trendingConcertsGrid"
-          class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4"
+          class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3"
         ></div>
+
+        <div class="text-center mt-4">
+          <button
+            type="button"
+            id="toggleConcertsBtn"
+            class="btn btn-sonora-pill btn-sonora-outline d-none"
+            aria-expanded="false"
+            aria-controls="trendingConcertsGrid"
+          >
+            View More
+          </button>
+        </div>
       </div>
     </section>
 
@@ -405,8 +421,20 @@
 
         <div
           id="popularArtistsGrid"
-          class="row row-cols-2 row-cols-sm-3 row-cols-lg-6 g-4 text-center"
+          class="row row-cols-2 row-cols-md-4 g-3 text-center"
         ></div>
+
+        <div class="text-center mt-4">
+          <button
+            type="button"
+            id="toggleArtistsBtn"
+            class="btn btn-sonora-pill btn-sonora-outline d-none"
+            aria-expanded="false"
+            aria-controls="popularArtistsGrid"
+          >
+            View More
+          </button>
+        </div>
       </div>
     </section>
 
@@ -718,7 +746,7 @@
 
         const fragment = document.createDocumentFragment();
 
-        concerts.forEach((concert) => {
+        concerts.forEach((concert, index) => {
           const artist = dataApi.getArtistById ? dataApi.getArtistById(concert.artistId) : null;
           const venue = dataApi.getVenueById ? dataApi.getVenueById(concert.venueId) : null;
 
@@ -731,7 +759,7 @@
           const isLowSeats = Number.isFinite(seatsLeft) && seatsLeft < 60;
 
           const col = document.createElement("div");
-          col.className = "col";
+          col.className = index >= 4 ? "col hidden-card" : "col";
 
           const seatsMarkup = isLowSeats
             ? `<span class="sonora-seats-low">${escapeHtml(seatsLeft)} seats left</span>`
@@ -805,13 +833,13 @@
 
         const fragment = document.createDocumentFragment();
 
-        artists.forEach((artist) => {
+        artists.forEach((artist, index) => {
           const col = document.createElement("div");
-          col.className = "col";
+          col.className = index >= 4 ? "col hidden-card" : "col";
 
           col.innerHTML = `
             <a
-              href="pages/artist-details.html?id=${encodeURIComponent(artist.id)}"
+              href="pages/artist.html?id=${encodeURIComponent(artist.id)}"
               class="sonora-artist-card"
             >
               <div class="sonora-artist-avatar-wrap">
@@ -834,10 +862,45 @@
         grid.appendChild(fragment);
       }
 
+      /**
+       * Wires a View More / Show Less pill button to toggle cards beyond the initial 4.
+       */
+      function setupViewMoreToggle(gridId, buttonId) {
+        const grid = document.getElementById(gridId);
+        const button = document.getElementById(buttonId);
+        if (!grid || !button) {
+          return;
+        }
+
+        const extraCards = Array.from(grid.children).slice(4);
+        if (extraCards.length === 0) {
+          button.classList.add("d-none");
+          return;
+        }
+
+        button.classList.remove("d-none");
+        button.textContent = "View More";
+        button.setAttribute("aria-expanded", "false");
+
+        button.addEventListener("click", () => {
+          const isExpanded = button.getAttribute("aria-expanded") === "true";
+          const nextExpanded = !isExpanded;
+
+          extraCards.forEach((card) => {
+            card.classList.toggle("hidden-card", !nextExpanded);
+          });
+
+          button.setAttribute("aria-expanded", String(nextExpanded));
+          button.textContent = nextExpanded ? "Show Less" : "View More";
+        });
+      }
+
       document.addEventListener("DOMContentLoaded", () => {
         initHeroSearch();
         renderTrendingConcerts();
         renderPopularArtists();
+        setupViewMoreToggle("trendingConcertsGrid", "toggleConcertsBtn");
+        setupViewMoreToggle("popularArtistsGrid", "toggleArtistsBtn");
       });
     })();
   </script>

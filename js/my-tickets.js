@@ -232,14 +232,23 @@
      Sign Out
      ========================================================================= */
 
+  function isLoggedIn() {
+    return Boolean(window.SONORA_AUTH && window.SONORA_AUTH.isLoggedIn());
+  }
+
   function wireSignOut() {
     const btn = document.getElementById("sonoraSubnavSignOut");
     if (!btn) return;
+    btn.hidden = !isLoggedIn();
     btn.addEventListener("click", () => {
-      window.localStorage.removeItem(KEYS.USER);
-      window.localStorage.removeItem("currentUser");
-      window.localStorage.removeItem("isLoggedIn");
-      window.localStorage.removeItem("user");
+      if (window.SONORA_AUTH && typeof window.SONORA_AUTH.logoutUser === "function") {
+        window.SONORA_AUTH.logoutUser();
+      } else {
+        window.localStorage.removeItem(KEYS.USER);
+        window.localStorage.removeItem("currentUser");
+        window.localStorage.removeItem("isLoggedIn");
+        window.localStorage.removeItem("user");
+      }
       if (window.SONORA_UI && typeof window.SONORA_UI.refreshAuth === "function") {
         window.SONORA_UI.refreshAuth();
       }
@@ -364,26 +373,20 @@
      ========================================================================= */
 
   function loadTickets() {
-    const key = resolveTicketsKey();
-    if (!key) {
+    if (!isLoggedIn()) {
       tickets = [];
       return;
     }
-    const stored = readJson(key, null);
-    if (Array.isArray(stored)) {
-      tickets = stored.map(normalizeTicket);
-    } else {
-      tickets = [];
-    }
+    const stored = window.SONORA_AUTH.getUserTickets();
+    tickets = Array.isArray(stored) ? stored.map(normalizeTicket) : [];
   }
 
   function seedSampleTickets() {
-    const key = resolveTicketsKey();
-    if (!key) {
+    if (!isLoggedIn()) {
       return;
     }
     tickets = SAMPLE_TICKETS.map(t => normalizeTicket(Object.assign({}, t)));
-    writeJson(key, tickets);
+    window.SONORA_AUTH.saveUserTickets(tickets);
     renderAll();
     if (window.SONORA_UI && typeof window.SONORA_UI.updateTicketBadge === "function") {
       window.SONORA_UI.updateTicketBadge();
@@ -597,15 +600,49 @@
     `;
   }
 
+  function renderGuestPrompt() {
+    return `
+      <div class="sonora-empty-state" role="status" aria-live="polite">
+        <div class="sonora-empty-icon mx-auto" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+          </svg>
+        </div>
+        <h3 class="sonora-empty-title">Sign in to view your tickets</h3>
+        <p class="sonora-empty-desc">
+          You&rsquo;re browsing as a guest. Sign in or create an account to access your purchased concert tickets, QR passes, and receipts.
+        </p>
+        <div class="sonora-empty-actions">
+          <a href="login.html?redirect=my-tickets.html" class="btn btn-sonora-pill btn-sonora-primary" aria-label="Sign in to view your tickets">
+            Sign In
+          </a>
+          <a href="login.html?redirect=my-tickets.html#signup" class="btn btn-sonora-pill btn-sonora-outline" aria-label="Create a SONORA account">
+            Create Account
+          </a>
+        </div>
+      </div>
+    `;
+  }
+
   /* =========================================================================
      Main Render
      ========================================================================= */
 
   function renderAll() {
+    const signOutBtn = document.getElementById("sonoraSubnavSignOut");
+    if (signOutBtn) {
+      signOutBtn.hidden = !isLoggedIn();
+    }
+
     updateTabCounts();
 
     const container = document.getElementById("ticketListContainer");
     if (!container) return;
+
+    if (!isLoggedIn()) {
+      container.innerHTML = renderGuestPrompt();
+      return;
+    }
 
     const filtered = getFiltered(activeFilter);
 
@@ -774,9 +811,8 @@
           transferredTo: recipientEmail,
           transferredAt: new Date().toISOString()
         });
-        const key = resolveTicketsKey();
-        if (key) {
-          writeJson(key, tickets);
+        if (window.SONORA_AUTH && typeof window.SONORA_AUTH.saveUserTickets === "function") {
+          window.SONORA_AUTH.saveUserTickets(tickets);
         }
       }
 
@@ -843,17 +879,22 @@
      ========================================================================= */
 
   function init() {
-    const key = resolveTicketsKey();
-    if (!key) {
-      window.location.href = "login.html";
-      return;
-    }
-
     loadTickets();
     wireSignOut();
     wireFilterTabs();
     wirePrintPdf();
     renderAll();
+
+    window.addEventListener("storage", (event) => {
+      if (
+        window.SONORA_AUTH &&
+        (event.key === window.SONORA_AUTH.STORAGE_KEYS.CURRENT_USER ||
+          event.key === window.SONORA_AUTH.STORAGE_KEYS.USERS)
+      ) {
+        loadTickets();
+        renderAll();
+      }
+    });
 
     /* Keep navbar badge in sync */
     if (window.SONORA_UI && typeof window.SONORA_UI.updateTicketBadge === "function") {

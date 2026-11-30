@@ -11,7 +11,9 @@
   "use strict";
 
   const STORAGE_KEYS = {
-    USER: "sonora_user",
+    USER: "sonora_current_user",
+    USERS: "sonora_users",
+    LEGACY_USER: "sonora_user",
     TICKETS: "sonora_tickets",
     CART: "sonora_cart"
   };
@@ -112,52 +114,36 @@
    * Primary key written by login.html is STORAGE_KEYS.USER ("sonora_user").
    */
   function getCurrentUser() {
+    if (window.SONORA_AUTH && typeof window.SONORA_AUTH.getCurrentUser === "function") {
+      return window.SONORA_AUTH.getCurrentUser();
+    }
+
     const raw = window.localStorage.getItem(STORAGE_KEYS.USER);
     if (raw) {
       try {
         const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === "object") {
-          return parsed;
-        }
-        if (typeof parsed === "string" && parsed.trim().length > 0) {
-          return {
-            email: parsed.includes("@") ? parsed.trim().toLowerCase() : "",
-            name: parsed.trim()
-          };
-        }
-      } catch (_) {
-        if (raw.trim().length > 0) {
-          return {
-            email: raw.includes("@") ? raw.trim().toLowerCase() : "",
-            name: raw.trim()
-          };
-        }
-      }
-    }
-
-    // Fallbacks for alternative session keys
-    for (const key of ["currentUser", "user"]) {
-      const fallbackRaw = window.localStorage.getItem(key);
-      if (fallbackRaw) {
-        try {
-          const parsed = JSON.parse(fallbackRaw);
-          if (parsed && typeof parsed === "object" && (parsed.email || parsed.name)) {
+        const email =
+          typeof parsed === "string"
+            ? parsed.trim().toLowerCase()
+            : parsed && typeof parsed === "object" && parsed.email
+              ? String(parsed.email).trim().toLowerCase()
+              : "";
+        if (email) {
+          const users = readStorageJson(STORAGE_KEYS.USERS, []);
+          if (Array.isArray(users)) {
+            const matched = users.find(
+              (u) => u && String(u.email || "").trim().toLowerCase() === email
+            );
+            if (matched) {
+              return matched;
+            }
+          }
+          if (parsed && typeof parsed === "object") {
             return parsed;
           }
-          if (typeof parsed === "string" && parsed.trim()) {
-            return {
-              email: parsed.includes("@") ? parsed.trim().toLowerCase() : "",
-              name: parsed.trim()
-            };
-          }
-        } catch (_) {
-          if (fallbackRaw.trim()) {
-            return {
-              email: fallbackRaw.includes("@") ? fallbackRaw.trim().toLowerCase() : "",
-              name: fallbackRaw.trim()
-            };
-          }
         }
+      } catch (_) {
+        // Ignore malformed session
       }
     }
 
@@ -286,10 +272,15 @@
     const signOutBtn = document.getElementById("sonoraSignOutBtn");
     if (signOutBtn) {
       signOutBtn.addEventListener("click", () => {
-        window.localStorage.removeItem(STORAGE_KEYS.USER);
-        window.localStorage.removeItem("currentUser");
-        window.localStorage.removeItem("isLoggedIn");
-        window.localStorage.removeItem("user");
+        if (window.SONORA_AUTH && typeof window.SONORA_AUTH.logoutUser === "function") {
+          window.SONORA_AUTH.logoutUser();
+        } else {
+          window.localStorage.removeItem(STORAGE_KEYS.USER);
+          window.localStorage.removeItem(STORAGE_KEYS.LEGACY_USER);
+          window.localStorage.removeItem("currentUser");
+          window.localStorage.removeItem("isLoggedIn");
+          window.localStorage.removeItem("user");
+        }
         syncAuthButtons();
         updateTicketBadge();
       });
@@ -307,8 +298,8 @@
       return;
     }
 
-    const ticketsKey = getTicketsKey();
-    if (!ticketsKey) {
+    const user = getCurrentUser();
+    if (!user) {
       badges.forEach((badge) => {
         badge.textContent = "";
         badge.classList.add("d-none");
@@ -317,7 +308,12 @@
       return;
     }
 
-    const tickets = readStorageJson(ticketsKey, []);
+    const tickets =
+      window.SONORA_AUTH && typeof window.SONORA_AUTH.getUserTickets === "function"
+        ? window.SONORA_AUTH.getUserTickets()
+        : Array.isArray(user.tickets)
+          ? user.tickets
+          : readStorageJson(getTicketsKey(), []);
     const sumQuantity = (list) => {
       if (!Array.isArray(list)) {
         return 0;
@@ -405,6 +401,8 @@
     if (
       !event.key ||
       event.key === STORAGE_KEYS.USER ||
+      event.key === STORAGE_KEYS.USERS ||
+      event.key === STORAGE_KEYS.LEGACY_USER ||
       event.key === "currentUser" ||
       event.key === "isLoggedIn" ||
       event.key === "user" ||

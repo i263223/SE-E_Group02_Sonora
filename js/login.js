@@ -13,41 +13,19 @@
   "use strict";
 
   const USER_STORAGE_KEY =
-    (window.SONORA_UI && window.SONORA_UI.STORAGE_KEYS && window.SONORA_UI.STORAGE_KEYS.USER) ||
-    "sonora_user";
-  const ACCOUNTS_STORAGE_KEY = "sonora_accounts";
+    (window.SONORA_AUTH && window.SONORA_AUTH.STORAGE_KEYS && window.SONORA_AUTH.STORAGE_KEYS.CURRENT_USER) ||
+    "sonora_current_user";
+  const USERS_STORAGE_KEY =
+    (window.SONORA_AUTH && window.SONORA_AUTH.STORAGE_KEYS && window.SONORA_AUTH.STORAGE_KEYS.USERS) ||
+    "sonora_users";
   const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   const REDIRECT_DELAY_MS = 1100;
 
   let redirectTimerId = null;
 
-  function readJsonStorage(key, fallback) {
-    try {
-      const raw = window.localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : fallback;
-    } catch (error) {
-      return fallback;
-    }
-  }
-
-  function writeJsonStorage(key, value) {
-    try {
-      window.localStorage.setItem(key, JSON.stringify(value));
-    } catch (error) {
-      // Ignore storage quota errors in restricted environments
-    }
-  }
-
   function getStoredUser() {
-    const user = readJsonStorage(USER_STORAGE_KEY, null);
-    if (!user) {
-      return null;
-    }
-    if (typeof user === "string" && user.trim()) {
-      return { name: user.trim(), email: "" };
-    }
-    if (typeof user === "object" && (user.name || user.email)) {
-      return user;
+    if (window.SONORA_AUTH && typeof window.SONORA_AUTH.getCurrentUser === "function") {
+      return window.SONORA_AUTH.getCurrentUser();
     }
     return null;
   }
@@ -60,26 +38,15 @@
       .replace(/\b\w/g, (char) => char.toUpperCase());
   }
 
-  function findStoredAccountByEmail(email) {
-    const accounts = readJsonStorage(ACCOUNTS_STORAGE_KEY, []);
-    if (!Array.isArray(accounts)) {
-      return null;
+  function setBannerMessage(bannerEl, message) {
+    if (!bannerEl) {
+      return;
     }
-    const normalized = String(email || "").trim().toLowerCase();
-    return accounts.find((acc) => acc && String(acc.email).toLowerCase() === normalized) || null;
-  }
-
-  function saveAccountRecord(account) {
-    const accounts = readJsonStorage(ACCOUNTS_STORAGE_KEY, []);
-    const list = Array.isArray(accounts) ? accounts : [];
-    const normalized = account.email.toLowerCase();
-    const filtered = list.filter((acc) => acc && String(acc.email).toLowerCase() !== normalized);
-    filtered.push({
-      name: account.name,
-      email: account.email,
-      createdAt: new Date().toISOString()
-    });
-    writeJsonStorage(ACCOUNTS_STORAGE_KEY, filtered);
+    const span = bannerEl.querySelector("span");
+    if (span) {
+      span.textContent = message;
+    }
+    bannerEl.hidden = false;
   }
 
   function getInitials(name, email) {
@@ -448,14 +415,9 @@
     }
 
     /**
-     * Complete Login / Sign Up, persist session & redirect to my-tickets.html
+     * Complete Login / Sign Up, sync UI & redirect
      */
-    function completeAuthentication(userPayload, successBannerEl, messageText, submitBtn) {
-      writeJsonStorage(USER_STORAGE_KEY, userPayload);
-
-      if (window.SONORA_UI && typeof window.SONORA_UI.migrateGlobalTickets === "function") {
-        window.SONORA_UI.migrateGlobalTickets();
-      }
+    function completeAuthentication(successBannerEl, messageText, submitBtn) {
       if (window.SONORA_UI && typeof window.SONORA_UI.refreshAuth === "function") {
         window.SONORA_UI.refreshAuth();
       }
@@ -515,9 +477,7 @@
       });
 
       if (!isFormValid) {
-        if (signInBanner) {
-          signInBanner.hidden = false;
-        }
+        setBannerMessage(signInBanner, "Please fix the highlighted fields");
         if (signInSuccess) {
           signInSuccess.hidden = true;
         }
@@ -527,23 +487,37 @@
         return;
       }
 
+      const emailInput = document.getElementById("signInEmail");
+      const passwordInput = document.getElementById("signInPassword");
+      const email = emailInput.value.trim();
+      const password = passwordInput.value;
+      const keepSignedIn = Boolean(document.getElementById("keepSignedIn").checked);
+      const submitBtn = document.getElementById("signInSubmitBtn");
+
+      const authResult = window.SONORA_AUTH.loginUser({
+        email: email,
+        password: password,
+        keepSignedIn: keepSignedIn
+      });
+
+      if (!authResult.ok) {
+        const targetInput = authResult.field === "email" ? emailInput : passwordInput;
+        setFieldState(targetInput.closest(".sonora-field-group"), "error", authResult.error);
+        setBannerMessage(signInBanner, authResult.error);
+        if (signInSuccess) {
+          signInSuccess.hidden = true;
+        }
+        targetInput.focus();
+        return;
+      }
+
       if (signInBanner) {
         signInBanner.hidden = true;
       }
 
-      const email = document.getElementById("signInEmail").value.trim();
-      const keepSignedIn = Boolean(document.getElementById("keepSignedIn").checked);
-      const existingAccount = findStoredAccountByEmail(email);
-      const resolvedName = existingAccount ? existingAccount.name : formatNameFromEmail(email);
-      const submitBtn = document.getElementById("signInSubmitBtn");
+      const resolvedName = authResult.user.name || formatNameFromEmail(email);
 
       completeAuthentication(
-        {
-          name: resolvedName,
-          email: email,
-          keepSignedIn: keepSignedIn,
-          signedInAt: new Date().toISOString()
-        },
         signInSuccess,
         `Welcome back, ${resolvedName}! Opening your tickets...`,
         submitBtn
@@ -572,9 +546,7 @@
       });
 
       if (!isFormValid) {
-        if (signUpBanner) {
-          signUpBanner.hidden = false;
-        }
+        setBannerMessage(signUpBanner, "Please fix the highlighted fields");
         if (signUpSuccess) {
           signUpSuccess.hidden = true;
         }
@@ -584,25 +556,43 @@
         return;
       }
 
+      const fullName = document.getElementById("signUpName").value.trim();
+      const emailInput = document.getElementById("signUpEmail");
+      const email = emailInput.value.trim();
+      const password = document.getElementById("signUpPassword").value;
+      const submitBtn = document.getElementById("signUpSubmitBtn");
+
+      const registerResult = window.SONORA_AUTH.registerUser({
+        name: fullName,
+        email: email,
+        password: password
+      });
+
+      if (!registerResult.ok) {
+        const targetInput =
+          registerResult.field === "email"
+            ? emailInput
+            : registerResult.field === "name"
+              ? document.getElementById("signUpName")
+              : document.getElementById("signUpPassword");
+        if (targetInput) {
+          setFieldState(targetInput.closest(".sonora-field-group"), "error", registerResult.error);
+          targetInput.focus();
+        }
+        setBannerMessage(signUpBanner, registerResult.error);
+        if (signUpSuccess) {
+          signUpSuccess.hidden = true;
+        }
+        return;
+      }
+
       if (signUpBanner) {
         signUpBanner.hidden = true;
       }
 
-      const fullName = document.getElementById("signUpName").value.trim();
-      const email = document.getElementById("signUpEmail").value.trim();
-      const submitBtn = document.getElementById("signUpSubmitBtn");
-
-      saveAccountRecord({ name: fullName, email: email });
-
       completeAuthentication(
-        {
-          name: fullName,
-          email: email,
-          keepSignedIn: true,
-          signedInAt: new Date().toISOString()
-        },
         signUpSuccess,
-        `Account created! Welcome to SONORA, ${fullName}. Opening your tickets...`,
+        `Account created! Welcome to SONORA, ${registerResult.user.name}. Opening your tickets...`,
         submitBtn
       );
     });
@@ -666,10 +656,9 @@
         if (redirectTimerId) {
           window.clearTimeout(redirectTimerId);
         }
-        window.localStorage.removeItem(USER_STORAGE_KEY);
-        window.localStorage.removeItem("currentUser");
-        window.localStorage.removeItem("isLoggedIn");
-        window.localStorage.removeItem("user");
+        if (window.SONORA_AUTH && typeof window.SONORA_AUTH.logoutUser === "function") {
+          window.SONORA_AUTH.logoutUser();
+        }
         if (window.SONORA_UI && typeof window.SONORA_UI.refreshAuth === "function") {
           window.SONORA_UI.refreshAuth();
         }
@@ -715,7 +704,7 @@
     }
 
     window.addEventListener("storage", (event) => {
-      if (event.key === USER_STORAGE_KEY) {
+      if (event.key === USER_STORAGE_KEY || event.key === USERS_STORAGE_KEY) {
         syncSessionView();
       }
     });

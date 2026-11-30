@@ -223,35 +223,25 @@
     return Object.assign({}, concert, { currency: "$" });
   }
 
+  function isLoggedIn() {
+    return Boolean(window.SONORA_AUTH && window.SONORA_AUTH.isLoggedIn());
+  }
+
   function loadSaved() {
-    const stored = readJson(KEYS.SAVED, null);
+    if (!isLoggedIn()) {
+      savedConcerts = [];
+      return;
+    }
+
+    const stored = window.SONORA_AUTH.getUserSaved();
     if (Array.isArray(stored) && stored.length > 0) {
       const normalized = stored.map(normalizeSavedConcert);
       savedConcerts = normalized;
       if (JSON.stringify(normalized) !== JSON.stringify(stored)) {
-        writeJson(KEYS.SAVED, savedConcerts);
+        window.SONORA_AUTH.saveUserSaved(savedConcerts);
       }
     } else {
-      savedConcerts = SAMPLE_SAVED.map(c => Object.assign({}, c));
-      writeJson(KEYS.SAVED, savedConcerts);
-      return;
-    }
-
-    // 2. If partnerRaw is explicitly an empty array [], user unsaved everything elsewhere
-    if (Array.isArray(partnerRaw) && partnerRaw.length === 0) {
       savedConcerts = [];
-      writeJson(KEYS.SAVED, []);
-      return;
-    }
-
-    // 3. Otherwise use cleaned sonora_saved (or stay empty [] if user saved nothing)
-    if (cleanStored.length > 0) {
-      savedConcerts = cleanStored;
-      syncSavedEventsKey();
-    } else {
-      savedConcerts = [];
-      writeJson(KEYS.SAVED, []);
-      writeJson(KEYS.SAVED_EVENTS, []);
     }
   }
 
@@ -411,15 +401,56 @@
     `;
   }
 
+  function renderGuestPrompt() {
+    return `
+      <div class="sonora-empty-state" role="status" aria-live="polite" aria-atomic="true">
+        <div class="sonora-empty-icon mx-auto" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+          </svg>
+        </div>
+        <h3 class="sonora-empty-title">Sign in to view saved concerts</h3>
+        <p class="sonora-empty-desc">You&rsquo;re browsing as a guest. Sign in or create an account to save shows and manage your wishlist.</p>
+        <div class="sonora-empty-actions">
+          <a
+            href="login.html?redirect=saved.html"
+            class="btn btn-sonora-pill btn-sonora-primary"
+            aria-label="Sign in to view saved concerts"
+          >
+            Sign In
+          </a>
+          <a
+            href="login.html?redirect=saved.html#signup"
+            class="btn btn-sonora-pill btn-sonora-outline"
+            aria-label="Create a SONORA account"
+          >
+            Create Account
+          </a>
+        </div>
+      </div>
+    `;
+  }
+
   /* =========================================================================
      Master Render & Interactions
      ========================================================================= */
 
   function renderAll() {
+    const signOutBtn = document.getElementById("sonoraSubnavSignOut");
+    if (signOutBtn) {
+      signOutBtn.hidden = !isLoggedIn();
+    }
+
     updateFilterCounts();
 
     const grid = document.getElementById("savedConcertGrid");
     if (!grid) return;
+
+    if (!isLoggedIn()) {
+      grid.innerHTML = renderGuestPrompt();
+      grid.style.display = "block";
+      return;
+    }
 
     const filtered = getFiltered();
 
@@ -463,8 +494,9 @@
     };
 
     savedConcerts.splice(idx, 1);
-    writeJson(KEYS.SAVED, savedConcerts);
-    syncSavedEventsKey();
+    if (window.SONORA_AUTH && typeof window.SONORA_AUTH.saveUserSaved === "function") {
+      window.SONORA_AUTH.saveUserSaved(savedConcerts);
+    }
 
     renderAll();
     showUndoToast(pendingUnsave.concert.title);
@@ -500,8 +532,9 @@
 
     const { concert, index } = pendingUnsave;
     savedConcerts.splice(index, 0, concert);
-    writeJson(KEYS.SAVED, savedConcerts);
-    syncSavedEventsKey();
+    if (window.SONORA_AUTH && typeof window.SONORA_AUTH.saveUserSaved === "function") {
+      window.SONORA_AUTH.saveUserSaved(savedConcerts);
+    }
 
     dismissToast();
     renderAll();
@@ -670,12 +703,17 @@
   function wireSignOut() {
     const btn = document.getElementById("sonoraSubnavSignOut");
     if (!btn) return;
+    btn.hidden = !isLoggedIn();
 
     btn.addEventListener("click", () => {
-      window.localStorage.removeItem(KEYS.USER);
-      window.localStorage.removeItem("currentUser");
-      window.localStorage.removeItem("isLoggedIn");
-      window.localStorage.removeItem("user");
+      if (window.SONORA_AUTH && typeof window.SONORA_AUTH.logoutUser === "function") {
+        window.SONORA_AUTH.logoutUser();
+      } else {
+        window.localStorage.removeItem(KEYS.USER);
+        window.localStorage.removeItem("currentUser");
+        window.localStorage.removeItem("isLoggedIn");
+        window.localStorage.removeItem("user");
+      }
       if (window.SONORA_UI && typeof window.SONORA_UI.refreshAuth === "function") {
         window.SONORA_UI.refreshAuth();
       }
@@ -727,6 +765,10 @@
     if (confirmBtn) {
       confirmBtn.addEventListener("click", () => {
         if (!currentModalConcert) return;
+        if (!isLoggedIn()) {
+          window.location.href = "login.html?redirect=saved.html";
+          return;
+        }
 
         const qtyDisplay = document.getElementById("modalQtyDisplay");
         const qty = parseInt(qtyDisplay ? qtyDisplay.textContent : "1", 10) || 1;
@@ -738,8 +780,6 @@
         const selectedTierRadio = document.querySelector(".sonora-tier-option input[type='radio']:checked");
         const tierType = selectedTierRadio ? selectedTierRadio.value : "general";
 
-        const ticketsKey = resolveTicketsKey();
-        const existingTickets = ticketsKey ? readJson(ticketsKey, []) : [];
         const newTicket = {
           id:        `TKT-${Math.random().toString(36).substring(2, 6).toUpperCase()}-2026`,
           status:    "upcoming",
@@ -756,9 +796,8 @@
           currency:  "$"
         };
 
-        existingTickets.unshift(newTicket);
-        if (ticketsKey) {
-          writeJson(ticketsKey, existingTickets);
+        if (window.SONORA_AUTH && typeof window.SONORA_AUTH.addUserTickets === "function") {
+          window.SONORA_AUTH.addUserTickets([newTicket]);
         }
 
         if (window.SONORA_UI && typeof window.SONORA_UI.updateTicketBadge === "function") {
@@ -797,10 +836,10 @@
   function wireStorageSync() {
     window.addEventListener("storage", event => {
       if (
-        event.key === KEYS.SAVED ||
-        event.key === KEYS.SAVED_EVENTS ||
-        event.key === "sonora_wishlist" ||
-        event.key === "wishlist"
+        !event.key ||
+        (window.SONORA_AUTH &&
+          (event.key === window.SONORA_AUTH.STORAGE_KEYS.CURRENT_USER ||
+            event.key === window.SONORA_AUTH.STORAGE_KEYS.USERS))
       ) {
         loadSaved();
         renderAll();

@@ -1,0 +1,310 @@
+/**
+ * SONORA — Live Concert Tickets
+ * Shared Client-Side Authentication & Per-Account Storage Helper (js/auth.js)
+ *
+ * Storage schema:
+ *  - sonora_users: Array of { name, email, password, tickets: [], saved: [], createdAt }
+ *  - sonora_current_user: Active session object { name, email, keepSignedIn, signedInAt }
+ */
+
+(function () {
+  "use strict";
+
+  const STORAGE_KEYS = {
+    USERS: "sonora_users",
+    CURRENT_USER: "sonora_current_user"
+  };
+
+  const LEGACY_SESSION_KEYS = [
+    "sonora_user",
+    "currentUser",
+    "isLoggedIn",
+    "user"
+  ];
+
+  function normalizeEmail(email) {
+    return String(email || "").trim().toLowerCase();
+  }
+
+  function readJson(key, fallback) {
+    try {
+      const raw = window.localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function writeJson(key, value) {
+    try {
+      window.localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function normalizeUserRecord(user) {
+    if (!user || typeof user !== "object") {
+      return null;
+    }
+    const email = normalizeEmail(user.email);
+    if (!email) {
+      return null;
+    }
+    return {
+      name: String(user.name || "").trim() || email.split("@")[0],
+      email: email,
+      password: typeof user.password === "string" ? user.password : "",
+      tickets: Array.isArray(user.tickets) ? user.tickets : [],
+      saved: Array.isArray(user.saved) ? user.saved : [],
+      createdAt: user.createdAt || new Date().toISOString()
+    };
+  }
+
+  /**
+   * Returns all registered users from localStorage under sonora_users.
+   */
+  function getUsers() {
+    const raw = readJson(STORAGE_KEYS.USERS, []);
+    if (!Array.isArray(raw)) {
+      return [];
+    }
+    return raw.map(normalizeUserRecord).filter(Boolean);
+  }
+
+  /**
+   * Persists the registered users array to localStorage under sonora_users.
+   */
+  function saveUsers(users) {
+    const sanitized = Array.isArray(users)
+      ? users.map(normalizeUserRecord).filter(Boolean)
+      : [];
+    return writeJson(STORAGE_KEYS.USERS, sanitized);
+  }
+
+  /**
+   * Finds a registered user by email (case-insensitive).
+   */
+  function findUserByEmail(email) {
+    const target = normalizeEmail(email);
+    if (!target) {
+      return null;
+    }
+    return getUsers().find((u) => u.email === target) || null;
+  }
+
+  /**
+   * Returns the active logged-in user record from sonora_users based on sonora_current_user,
+   * or null if no valid session exists.
+   */
+  function getCurrentUser() {
+    const raw = readJson(STORAGE_KEYS.CURRENT_USER, null);
+    if (!raw) {
+      return null;
+    }
+    const email =
+      typeof raw === "string"
+        ? normalizeEmail(raw)
+        : normalizeEmail(raw.email);
+
+    if (!email) {
+      return null;
+    }
+
+    return findUserByEmail(email);
+  }
+
+  function isLoggedIn() {
+    return getCurrentUser() !== null;
+  }
+
+  function setCurrentSession(user, keepSignedIn) {
+    return writeJson(STORAGE_KEYS.CURRENT_USER, {
+      name: user.name,
+      email: user.email,
+      keepSignedIn: Boolean(keepSignedIn),
+      signedInAt: new Date().toISOString()
+    });
+  }
+
+  /**
+   * Registers a new user in sonora_users and starts a session in sonora_current_user.
+   * Rejects duplicate emails.
+   */
+  function registerUser({ name, email, password }) {
+    const cleanName = String(name || "").trim();
+    const cleanEmail = normalizeEmail(email);
+    const rawPassword = String(password || "");
+
+    if (!cleanName || cleanName.length < 2) {
+      return {
+        ok: false,
+        field: "name",
+        error: "Enter your full name (at least 2 characters)."
+      };
+    }
+
+    if (!cleanEmail) {
+      return {
+        ok: false,
+        field: "email",
+        error: "Email is required."
+      };
+    }
+
+    if (rawPassword.length < 6) {
+      return {
+        ok: false,
+        field: "password",
+        error: "Password must be at least 6 characters."
+      };
+    }
+
+    const users = getUsers();
+    const exists = users.some((u) => u.email === cleanEmail);
+    if (exists) {
+      return {
+        ok: false,
+        field: "email",
+        error: "An account with this email already exists. Please sign in instead."
+      };
+    }
+
+    const newUser = {
+      name: cleanName,
+      email: cleanEmail,
+      password: rawPassword,
+      tickets: [],
+      saved: [],
+      createdAt: new Date().toISOString()
+    };
+
+    users.push(newUser);
+    saveUsers(users);
+    setCurrentSession(newUser, true);
+
+    return { ok: true, user: newUser };
+  }
+
+  /**
+   * Validates email and password against sonora_users and starts a session in sonora_current_user.
+   */
+  function loginUser({ email, password, keepSignedIn }) {
+    const cleanEmail = normalizeEmail(email);
+    const rawPassword = String(password || "");
+
+    const user = findUserByEmail(cleanEmail);
+    if (!user) {
+      return {
+        ok: false,
+        field: "email",
+        error: "No account found with this email address."
+      };
+    }
+
+    if (user.password !== rawPassword) {
+      return {
+        ok: false,
+        field: "password",
+        error: "Incorrect password. Please try again."
+      };
+    }
+
+    setCurrentSession(user, keepSignedIn);
+    return { ok: true, user: user };
+  }
+
+  /**
+   * Clears the active session from localStorage.
+   */
+  function logoutUser() {
+    try {
+      window.localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
+      LEGACY_SESSION_KEYS.forEach((key) => {
+        window.localStorage.removeItem(key);
+      });
+    } catch (_) {
+      // Ignore storage errors
+    }
+  }
+
+  /**
+   * Updates the currently logged-in user record inside sonora_users.
+   */
+  function updateCurrentUser(updater) {
+    const current = getCurrentUser();
+    if (!current || typeof updater !== "function") {
+      return null;
+    }
+
+    const users = getUsers();
+    const idx = users.findIndex((u) => u.email === current.email);
+    if (idx === -1) {
+      return null;
+    }
+
+    const updated = normalizeUserRecord(updater(Object.assign({}, users[idx])));
+    if (!updated) {
+      return null;
+    }
+
+    users[idx] = updated;
+    saveUsers(users);
+    return updated;
+  }
+
+  function getUserTickets() {
+    const user = getCurrentUser();
+    return user && Array.isArray(user.tickets) ? user.tickets.slice() : [];
+  }
+
+  function saveUserTickets(ticketsArray) {
+    const nextTickets = Array.isArray(ticketsArray) ? ticketsArray : [];
+    const updated = updateCurrentUser((user) => {
+      user.tickets = nextTickets;
+      return user;
+    });
+    return Boolean(updated);
+  }
+
+  function addUserTickets(newTickets) {
+    const items = Array.isArray(newTickets) ? newTickets : [];
+    const updated = updateCurrentUser((user) => {
+      user.tickets = user.tickets.concat(items);
+      return user;
+    });
+    return updated ? updated.tickets : null;
+  }
+
+  function getUserSaved() {
+    const user = getCurrentUser();
+    return user && Array.isArray(user.saved) ? user.saved.slice() : [];
+  }
+
+  function saveUserSaved(savedArray) {
+    const nextSaved = Array.isArray(savedArray) ? savedArray : [];
+    const updated = updateCurrentUser((user) => {
+      user.saved = nextSaved;
+      return user;
+    });
+    return Boolean(updated);
+  }
+
+  window.SONORA_AUTH = {
+    STORAGE_KEYS: STORAGE_KEYS,
+    getUsers: getUsers,
+    saveUsers: saveUsers,
+    findUserByEmail: findUserByEmail,
+    getCurrentUser: getCurrentUser,
+    isLoggedIn: isLoggedIn,
+    registerUser: registerUser,
+    loginUser: loginUser,
+    logoutUser: logoutUser,
+    getUserTickets: getUserTickets,
+    saveUserTickets: saveUserTickets,
+    addUserTickets: addUserTickets,
+    getUserSaved: getUserSaved,
+    saveUserSaved: saveUserSaved
+  };
+})();

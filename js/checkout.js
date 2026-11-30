@@ -266,32 +266,21 @@
   }
 
   function prefillFromUserSession() {
-    const userKey = getStorageKey("USER", "sonora_user");
-    try {
-      const raw = window.localStorage.getItem(userKey);
-      if (!raw) {
-        return;
+    const user =
+      window.SONORA_AUTH && typeof window.SONORA_AUTH.getCurrentUser === "function"
+        ? window.SONORA_AUTH.getCurrentUser()
+        : null;
+    if (!user) {
+      return;
+    }
+    if (user.name && elements.fullName && !elements.fullName.value) {
+      elements.fullName.value = user.name;
+      if (elements.cardHolderName && !elements.cardHolderName.value) {
+        elements.cardHolderName.value = user.name;
       }
-      const user = JSON.parse(raw);
-      if (typeof user === "string") {
-        if (elements.fullName && !elements.fullName.value) {
-          elements.fullName.value = user;
-        }
-        return;
-      }
-      if (user && typeof user === "object") {
-        if (user.name && elements.fullName && !elements.fullName.value) {
-          elements.fullName.value = user.name;
-          if (elements.cardHolderName && !elements.cardHolderName.value) {
-            elements.cardHolderName.value = user.name;
-          }
-        }
-        if (user.email && elements.email && !elements.email.value) {
-          elements.email.value = user.email;
-        }
-      }
-    } catch (error) {
-      // Ignore malformed stored user session
+    }
+    if (user.email && elements.email && !elements.email.value) {
+      elements.email.value = user.email;
     }
   }
 
@@ -451,32 +440,19 @@
   }
 
   function isUserLoggedIn() {
-    const candidateKeys = [
-      getStorageKey("USER", "sonora_user"),
-      "currentUser",
-      "isLoggedIn",
-      "user"
-    ];
-
-    for (const key of candidateKeys) {
-      try {
-        const raw = window.localStorage.getItem(key);
-        if (!raw) continue;
-        if (raw === "true") return true;
-        const parsed = JSON.parse(raw);
-        if (typeof parsed === "string" && parsed.trim().length > 0) return true;
-        if (typeof parsed === "boolean" && parsed) return true;
-        if (parsed && typeof parsed === "object" && (parsed.name || parsed.email || parsed.token || parsed.isLoggedIn)) {
-          return true;
-        }
-      } catch (_) {
-        if (raw && raw.trim().length > 0) return true;
-      }
+    if (window.SONORA_AUTH && typeof window.SONORA_AUTH.isLoggedIn === "function") {
+      return window.SONORA_AUTH.isLoggedIn();
     }
     return false;
   }
 
   function completeOrder() {
+    if (!isUserLoggedIn()) {
+      showFeedback("Please sign in or create an account to complete your payment.");
+      window.location.href = "login.html?redirect=checkout.html";
+      return;
+    }
+
     const totalAmount = state.items.reduce((sum, item) => sum + item.subtotal, 0);
     const orderId = `SNR-${Date.now().toString(36).toUpperCase()}`;
     const purchasedAt = new Date().toISOString();
@@ -493,12 +469,7 @@
     const customerName = elements.fullName.value.trim();
     const customerEmail = elements.email.value.trim();
 
-    const ticketsKey =
-      (window.SONORA_UI && typeof window.SONORA_UI.getTicketsKey === "function")
-        ? window.SONORA_UI.getTicketsKey()
-        : (typeof getTicketsKey === "function" ? getTicketsKey() : null);
     const cartKey = getStorageKey("CART", "sonora_cart");
-    const existingTickets = ticketsKey ? readStorageArray(ticketsKey) : [];
 
     const newTickets = state.items.map((item, idx) => {
       const qty = Number(item.quantity) > 0 ? Number(item.quantity) : 1;
@@ -559,9 +530,8 @@
       };
     });
 
-    const updatedTickets = existingTickets.concat(newTickets);
-    if (ticketsKey) {
-      window.localStorage.setItem(ticketsKey, JSON.stringify(updatedTickets));
+    if (window.SONORA_AUTH && typeof window.SONORA_AUTH.addUserTickets === "function") {
+      window.SONORA_AUTH.addUserTickets(newTickets);
     }
     window.localStorage.setItem(cartKey, JSON.stringify([]));
 
@@ -672,10 +642,23 @@
     setPaymentMethod("card");
     attachInputListeners();
 
+    if (!isUserLoggedIn() && elements.feedbackBanner) {
+      elements.feedbackBanner.classList.remove("d-none");
+      elements.feedbackBanner.innerHTML =
+        'Please <a href="login.html?redirect=checkout.html" class="text-white fw-semibold text-decoration-underline">sign in or create an account</a> before completing payment.';
+    }
+
     window.addEventListener("storage", (event) => {
       const cartKey = getStorageKey("CART", "sonora_cart");
       if (event.key === cartKey && !state.orderCompleted) {
         loadCartItems();
+      }
+      if (
+        window.SONORA_AUTH &&
+        (event.key === window.SONORA_AUTH.STORAGE_KEYS.CURRENT_USER ||
+          event.key === window.SONORA_AUTH.STORAGE_KEYS.USERS)
+      ) {
+        prefillFromUserSession();
       }
     });
   }

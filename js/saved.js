@@ -25,102 +25,54 @@
      Map Shared Catalog (data.js) to Saved Concert Objects
      ========================================================================= */
 
-  const SAMPLE_SAVED = [
-    {
-      id:        "sav-001",
-      eventId:   "evt-1",
-      title:     "Around the world",
-      artist:    "Tame Impala",
-      dateLabel: "Wed, 9 Dec 2026",
-      timeLabel: "9:00 PM",
-      isoDate:   "2026-12-09T21:00:00",
-      city:      "Los Angeles",
-      genre:     "Psychedelic",
-      priceFrom: 50,
-      currency:  "$",
-      status:    "Get Tickets",
-      image:     "../images/impala-banner.jpg",
-      savedAt:   "2026-11-01T10:00:00"
-    },
-    {
-      id:        "sav-002",
-      eventId:   "evt-2",
-      title:     "Audio Frenzy",
-      artist:    "Neon Harbor",
-      dateLabel: "Fri, 20 Dec 2026",
-      timeLabel: "7:00 PM",
-      isoDate:   "2026-12-20T19:00:00",
-      city:      "Port",
-      genre:     "Electronic",
-      priceFrom: 65,
-      currency:  "$",
-      status:    "Get Tickets",
-      image:     "../images/nbhd-banner.jpg",
-      savedAt:   "2026-11-02T12:30:00"
-    },
-    {
-      id:        "sav-003",
-      eventId:   "evt-3",
-      title:     "Young Tsunami Night",
-      artist:    "Young Tsunami",
-      dateLabel: "Sat, 14 Jan 2027",
-      timeLabel: null,
-      isoDate:   "2027-01-14T20:00:00",
-      city:      null,
-      genre:     "Indie",
-      priceFrom: 48,
-      currency:  "$",
-      status:    "Get Tickets",
-      image:     "../images/strokes-banner.jpg",
-      savedAt:   "2026-11-05T09:00:00"
-    },
-    {
-      id:        "sav-004",
-      eventId:   "evt-4",
-      title:     "Low Tide Sessions",
-      artist:    "Low Tide Club",
-      dateLabel: "Fri, 20 Jan 2027",
-      timeLabel: "8:00 PM",
-      isoDate:   "2027-01-20T20:00:00",
-      city:      "Miami",
-      genre:     "Folk",
-      priceFrom: 45,
-      currency:  "$",
-      status:    "Get Tickets",
-      image:     "../images/gracie-banner.jpg",
-      savedAt:   "2026-11-08T16:45:00"
-    },
-    {
-      id:        "sav-005",
-      eventId:   "evt-5",
-      title:     "Solar Bloom Live",
-      artist:    "Solar Bloom",
-      dateLabel: "Sat, 13 Feb 2027",
-      timeLabel: "8:00 PM",
-      isoDate:   "2027-02-13T20:00:00",
-      city:      null,
-      genre:     "Pop",
-      priceFrom: 55,
-      currency:  "$",
-      status:    "Get Tickets",
-      image:     "../images/taylor-banner.jpg",
-      savedAt:   "2026-11-10T11:00:00"
-    },
-    {
-      id:        "sav-006",
-      eventId:   "evt-6",
-      title:     "Velvet Static Tour",
-      artist:    "Velvet Static",
-      dateLabel: "Sun, 28 Feb 2027",
-      timeLabel: "7:00 PM",
-      isoDate:   "2027-02-28T19:00:00",
-      city:      "Dubai",
-      genre:     "Rock",
-      priceFrom: 70,
-      currency:  "$",
-      status:    "Get Tickets",
-      image:     imagePath,
-      savedAt:   new Date(Date.now() - index * 3600000).toISOString()
+  function resolveImagePath(rawImg) {
+    const path = rawImg || "images/coachella.jpg";
+    return path.startsWith("../") || path.startsWith("http") ? path : `../${path}`;
+  }
+
+  function mapCatalogConcertToSaved(concert, index) {
+    const hasData = typeof SONORA_DATA !== "undefined";
+    const lineup = hasData && typeof SONORA_DATA.getConcertLineup === "function"
+      ? SONORA_DATA.getConcertLineup(concert)
+      : [];
+    const primaryArtist = hasData && typeof SONORA_DATA.getArtistById === "function"
+      ? SONORA_DATA.getArtistById(concert.artistId)
+      : null;
+    const artistName = lineup.length > 1
+      ? lineup.map(a => a.name).join(", ")
+      : (primaryArtist ? primaryArtist.name : "Live Artist");
+
+    const venue = hasData && typeof SONORA_DATA.getVenueById === "function"
+      ? SONORA_DATA.getVenueById(concert.venueId)
+      : null;
+
+    const d = new Date(concert.date);
+    const dateLabel = isNaN(d.getTime())
+      ? concert.date
+      : d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+
+    const imagePath = resolveImagePath(concert.banner || concert.image);
+    const fallbackRaw = hasData && typeof SONORA_DATA.getConcertBannerFallback === "function"
+      ? SONORA_DATA.getConcertBannerFallback(concert)
+      : "images/coachella.jpg";
+
+    return {
+      id:            `sav-${concert.id}`,
+      eventId:       concert.id,
+      title:         concert.title,
+      artist:        artistName,
+      venue:         venue ? venue.name : "Sonora Arena",
+      dateLabel:     dateLabel,
+      timeLabel:     concert.time || "8:00 PM",
+      isoDate:       concert.date,
+      city:          concert.city || null,
+      genre:         concert.genre || "Live Music",
+      priceFrom:     Number(concert.price) || 50,
+      currency:      "$",
+      status:        "Get Tickets",
+      image:         imagePath,
+      fallbackImage: resolveImagePath(fallbackRaw),
+      savedAt:       new Date(Date.now() - index * 3600000).toISOString()
     };
   }
 
@@ -209,8 +161,15 @@
       (numericPrice >= 500 && rawCurrency !== "$" && rawCurrency !== "USD");
 
     if (isLegacyPkr) {
+      const catalogConcert = typeof SONORA_DATA !== "undefined" && typeof SONORA_DATA.getConcertById === "function"
+        ? SONORA_DATA.getConcertById(concert.eventId || concert.id)
+        : null;
+      const usdPrice = catalogConcert && Number.isFinite(Number(catalogConcert.price))
+        ? Number(catalogConcert.price)
+        : Math.round((numericPrice / 100) * 100) / 100;
+
       return Object.assign({}, concert, {
-        priceFrom: Math.round((numericPrice / 100) * 100) / 100,
+        priceFrom: usdPrice,
         currency: "$"
       });
     }
@@ -219,15 +178,35 @@
   }
 
   function loadSaved() {
-    const stored = readJson(KEYS.SAVED, null);
-    if (Array.isArray(stored) && stored.length > 0) {
-      const normalized = stored.map(normalizeSavedConcert);
-      savedConcerts = normalized;
-      if (JSON.stringify(normalized) !== JSON.stringify(stored)) {
-        writeJson(KEYS.SAVED, savedConcerts);
-      }
-    } else {
-      savedConcerts = SAMPLE_SAVED.map(c => Object.assign({}, c));
+    const partnerRaw =
+      readJson(KEYS.SAVED_EVENTS, null) ??
+      readJson("sonora_wishlist", null) ??
+      readJson("wishlist", null);
+
+    const rawStored = readJson(KEYS.SAVED, null);
+    const cleanStored = Array.isArray(rawStored)
+      ? rawStored
+          .filter(item => item && typeof item === "object" && !/^sav-00\d+$/.test(item.id || ""))
+          .map(normalizeSavedConcert)
+      : [];
+
+    // 1. If partner pages saved event IDs/objects, resolve them from SONORA_DATA
+    if (Array.isArray(partnerRaw) && partnerRaw.length > 0) {
+      const ids = extractEventIds(partnerRaw);
+      const existingMap = new Map(
+        cleanStored.map(item => [item.eventId || item.id, item])
+      );
+
+      savedConcerts = ids
+        .map((id, idx) => {
+          if (existingMap.has(id)) return existingMap.get(id);
+          const catalogConcert = typeof SONORA_DATA !== "undefined"
+            ? SONORA_DATA.getConcertById(id)
+            : null;
+          return catalogConcert ? mapCatalogConcertToSaved(catalogConcert, idx) : null;
+        })
+        .filter(Boolean);
+
       writeJson(KEYS.SAVED, savedConcerts);
       return;
     }
@@ -242,6 +221,7 @@
     // 3. Otherwise use cleaned sonora_saved (or stay empty [] if user saved nothing)
     if (cleanStored.length > 0) {
       savedConcerts = cleanStored;
+      writeJson(KEYS.SAVED, savedConcerts);
       syncSavedEventsKey();
     } else {
       savedConcerts = [];
@@ -289,6 +269,7 @@
 
   function renderConcertCard(concert) {
     const dateTime = [concert.dateLabel, concert.timeLabel].filter(Boolean).join(" · ");
+    const fallbackImg = concert.fallbackImage || "../images/coachella.jpg";
     const cityHtml = concert.city
       ? `<span class="sonora-concert-city" aria-label="City: ${escapeHtml(concert.city)}">
            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2C8.134 2 5 5.134 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.866-3.134-7-7-7zm0 9.5a2.5 2.5 0 110-5 2.5 2.5 0 010 5z"/></svg>
@@ -307,7 +288,7 @@
             src="${escapeHtml(concert.image)}"
             alt="Promotional vinyl artwork for ${escapeHtml(concert.title)} by ${escapeHtml(concert.artist)}"
             loading="lazy"
-            onerror="this.src='../images/coachella.jpg'"
+            onerror="this.onerror=null;this.src='${escapeHtml(fallbackImg)}'"
           />
           <div class="sonora-vinyl-badge" aria-hidden="true">
             <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -375,7 +356,10 @@
      ========================================================================= */
 
   function renderEmptyState() {
-    const isFiltered = activeFilter !== "all";
+    const isFiltered = activeFilter !== "all" && savedConcerts.length > 0;
+    const title = isFiltered
+      ? "No saved concerts in this timeframe"
+      : "No saved concerts yet";
     const msg = isFiltered
       ? "No saved concerts match this filter. Try selecting 'All' or save more shows!"
       : "You haven't saved any concerts yet. Explore shows and tap the ♥ to add them to your wishlist.";
@@ -387,7 +371,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 20.5s-7-4.35-9-8.5C1.5 8.85 3.6 5.5 7 5.5c2 0 3.5 1.1 5 2.7 1.5-1.6 3-2.7 5-2.7 3.4 0 5.5 3.35 4 6.5-2 4.15-9 8.5-9 8.5z"/>
           </svg>
         </div>
-        <h3 class="sonora-empty-title">No saved concerts yet</h3>
+        <h3 class="sonora-empty-title">${escapeHtml(title)}</h3>
         <p class="sonora-empty-desc">${escapeHtml(msg)}</p>
         <div class="sonora-empty-actions">
           <a
@@ -527,6 +511,10 @@
     if (thumb) {
       thumb.src = concert.image;
       thumb.alt = `Artwork for ${concert.title}`;
+      thumb.onerror = function () {
+        this.onerror = null;
+        this.src = concert.fallbackImage || "../images/coachella.jpg";
+      };
     }
     if (titleEl)  titleEl.textContent  = concert.title;
     if (artistEl) artistEl.textContent = concert.artist;
@@ -538,9 +526,11 @@
     }
 
     const qtyDisplay = document.getElementById("modalQtyDisplay");
-    if (qtyDisplay) qtyDisplay.textContent = "1";
+    if (qtyDisplay) {
+      qtyDisplay.textContent = "1";
+      qtyDisplay.setAttribute("aria-valuenow", "1");
+    }
 
-    // Setup Tier prices based on concert starting price
     const basePrice = Number(concert.priceFrom) || 50;
     const vipPrice = Math.round((basePrice + 40) * 100) / 100;
 
@@ -732,7 +722,7 @@
           artist:    currentModalConcert.artist,
           dateLabel: currentModalConcert.dateLabel,
           timeLabel: currentModalConcert.timeLabel || "8:00 PM",
-          venue:     "Sonora Arena",
+          venue:     currentModalConcert.venue || "Sonora Arena",
           city:      currentModalConcert.city || "Los Angeles",
           seat:      tierType === "vip" ? "VIP Section · Row A" : "General Admission",
           quantity:  qty,

@@ -245,6 +245,7 @@
       }
     }
 
+    const badges = document.querySelectorAll(".nav-ticket-badge, .ticket-badge, [data-ticket-badge], .nav-link[href*='my-tickets'] .badge");
     badges.forEach((badge) => {
       badge.textContent = totalCount > 99 ? "99+" : String(totalCount);
       badge.classList.remove("d-none");

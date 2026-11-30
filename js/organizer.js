@@ -24,14 +24,15 @@ function getDefaultOrganizerEvents() {
       date: "2026-12-05",
       time: "20:00",
       dateTime: "2026-12-05T20:00",
-      gaPrice: 4000,
+      gaPrice: 40,
       gaCapacity: 400,
       vipPrice: 0,
       vipCapacity: 0,
-      startingPrice: 4000,
+      startingPrice: 40,
       totalCapacity: 400,
       ticketsSold: 320,
-      revenue: 1280000,
+      revenue: 12800,
+      currency: "USD",
       status: "Published",
       createdAt: "2026-11-01T10:00:00.000Z"
     },
@@ -44,14 +45,15 @@ function getDefaultOrganizerEvents() {
       date: "2026-12-12",
       time: "20:30",
       dateTime: "2026-12-12T20:30",
-      gaPrice: 3900,
+      gaPrice: 39,
       gaCapacity: 400,
       vipPrice: 0,
       vipCapacity: 0,
-      startingPrice: 3900,
+      startingPrice: 39,
       totalCapacity: 400,
       ticketsSold: 300,
-      revenue: 1170000,
+      revenue: 11700,
+      currency: "USD",
       status: "Published",
       createdAt: "2026-11-02T10:00:00.000Z"
     },
@@ -64,18 +66,48 @@ function getDefaultOrganizerEvents() {
       date: "2026-12-20",
       time: "19:30",
       dateTime: "2026-12-20T19:30",
-      gaPrice: 3500,
+      gaPrice: 35,
       gaCapacity: 150,
       vipPrice: 0,
       vipCapacity: 0,
-      startingPrice: 3500,
+      startingPrice: 35,
       totalCapacity: 150,
       ticketsSold: 0,
       revenue: 0,
+      currency: "USD",
       status: "Draft",
       createdAt: "2026-11-03T10:00:00.000Z"
     }
   ];
+}
+
+/**
+ * Normalizes legacy PKR organizer events stored in localStorage to USD.
+ */
+function normalizeOrganizerEvent(ev) {
+  if (!ev || typeof ev !== "object") {
+    return ev;
+  }
+  const isLegacyPkr =
+    ev.currency === "PKR" ||
+    (!ev.currency && (Number(ev.gaPrice) >= 500 || Number(ev.startingPrice) >= 500));
+
+  if (!isLegacyPkr) {
+    return Object.assign({ currency: "USD" }, ev);
+  }
+
+  const convert = (val) => {
+    const n = Number(val);
+    return Number.isFinite(n) && n > 0 ? Math.round((n / 100) * 100) / 100 : 0;
+  };
+
+  return Object.assign({}, ev, {
+    gaPrice: convert(ev.gaPrice),
+    vipPrice: convert(ev.vipPrice),
+    startingPrice: convert(ev.startingPrice),
+    revenue: convert(ev.revenue),
+    currency: "USD"
+  });
 }
 
 /**
@@ -86,7 +118,11 @@ function loadOrSeedOrganizerEvents() {
     const raw = window.localStorage.getItem(ORGANIZER_EVENTS_KEY);
     const parsed = raw ? JSON.parse(raw) : [];
     if (Array.isArray(parsed) && parsed.length > 0) {
-      return parsed;
+      const normalized = parsed.map(normalizeOrganizerEvent);
+      if (JSON.stringify(normalized) !== JSON.stringify(parsed)) {
+        saveOrganizerEvents(normalized);
+      }
+      return normalized;
     }
   } catch (error) {
     // Fall through to seeding defaults when storage is unreadable or malformed
@@ -109,11 +145,15 @@ function saveOrganizerEvents(events) {
 }
 
 /**
- * Formats a non-negative amount as "PKR 1,280,000".
+ * Formats a non-negative amount as "$12,800" (or "$12,800.50" when cents are present).
  */
-function formatOrganizerPKR(amount) {
+function formatOrganizerUsd(amount) {
   const safeAmount = Number.isFinite(Number(amount)) && Number(amount) > 0 ? Number(amount) : 0;
-  return "PKR " + safeAmount.toLocaleString("en-US");
+  const hasDecimals = Math.round(safeAmount * 100) % 100 !== 0;
+  return "$" + safeAmount.toLocaleString("en-US", {
+    minimumFractionDigits: hasDecimals ? 2 : 0,
+    maximumFractionDigits: 2
+  });
 }
 
 document.addEventListener("DOMContentLoaded", function () {
@@ -169,9 +209,13 @@ function initPayoutCalculator() {
     return value;
   }
 
-  // Helper: format a number as "PKR 1,000,000"
-  function formatPKR(amount) {
-    return "PKR " + amount.toLocaleString("en-US", { maximumFractionDigits: 2 });
+  // Helper: format a number in USD (e.g., "$30,000" or "$30,000.50")
+  function formatUsd(amount) {
+    const hasDecimals = Math.round(amount * 100) % 100 !== 0;
+    return "$" + amount.toLocaleString("en-US", {
+      minimumFractionDigits: hasDecimals ? 2 : 0,
+      maximumFractionDigits: 2
+    });
   }
 
   // Calculate and render updated totals
@@ -183,9 +227,9 @@ function initPayoutCalculator() {
     const fee = Math.round(gross * PLATFORM_FEE_RATE * 100) / 100;
     const netPayout = Math.round((gross - fee) * 100) / 100;
 
-    grossDisplay.textContent = formatPKR(gross);
-    feeDisplay.textContent = formatPKR(fee);
-    netDisplay.textContent = formatPKR(netPayout);
+    grossDisplay.textContent = formatUsd(gross);
+    feeDisplay.textContent = formatUsd(fee);
+    netDisplay.textContent = formatUsd(netPayout);
   }
 
   // Listen for live changes as the user types or uses number arrows
@@ -366,7 +410,7 @@ function initCreateEventPage() {
       previewDatetime.textContent = "Date & Time TBD";
     }
 
-    // Price badge ("From PKR 0" until a valid positive ticket price is entered)
+    // Price badge ("From $0" until a valid positive ticket price is entered)
     const gaPrice = parseSafeNumber(gaPriceInput.value);
     const vipPrice = parseSafeNumber(vipPriceInput.value);
     const positivePrices = [gaPrice, vipPrice].filter(function (price) {
@@ -374,7 +418,7 @@ function initCreateEventPage() {
     });
 
     const lowestPrice = positivePrices.length > 0 ? Math.min.apply(null, positivePrices) : 0;
-    previewPriceBadge.textContent = "From PKR " + lowestPrice.toLocaleString("en-US");
+    previewPriceBadge.textContent = "From " + formatOrganizerUsd(lowestPrice);
 
     // Capacity summary
     const gaCapacity = Math.floor(parseSafeNumber(gaCapacityInput.value));
@@ -425,7 +469,7 @@ function initCreateEventPage() {
     const gaPriceNum = Number(gaPriceRaw);
     if (gaPriceRaw === "" || !Number.isFinite(gaPriceNum) || gaPriceNum < 0) {
       return {
-        message: "Please enter a valid GA Ticket Price in PKR (0 or greater).",
+        message: "Please enter a valid GA Ticket Price in USD (0 or greater).",
         field: gaPriceInput
       };
     }
@@ -514,6 +558,7 @@ function initCreateEventPage() {
       totalCapacity: totalCapacity,
       ticketsSold: 0,
       revenue: 0,
+      currency: "USD",
       status: statusLabel,
       createdAt: new Date().toISOString()
     };
@@ -733,7 +778,7 @@ function initOrganizerDashboard() {
     const avgTicket = totalSold > 0 ? Math.round(totalRevenue / totalSold) : 0;
 
     if (kpiTotalRevenue) {
-      kpiTotalRevenue.textContent = formatOrganizerPKR(totalRevenue);
+      kpiTotalRevenue.textContent = formatOrganizerUsd(totalRevenue);
     }
     if (kpiTicketsSold) {
       kpiTicketsSold.textContent =
@@ -743,7 +788,7 @@ function initOrganizerDashboard() {
       kpiActiveConcerts.textContent = activeConcerts.toLocaleString("en-US");
     }
     if (kpiAvgTicket) {
-      kpiAvgTicket.textContent = formatOrganizerPKR(avgTicket);
+      kpiAvgTicket.textContent = formatOrganizerUsd(avgTicket);
     }
   }
 
@@ -803,7 +848,7 @@ function initOrganizerDashboard() {
     // 4. Revenue
     const tdRevenue = document.createElement("td");
     tdRevenue.className = "dash-revenue-text";
-    tdRevenue.textContent = formatOrganizerPKR(revenue);
+    tdRevenue.textContent = formatOrganizerUsd(revenue);
     tr.appendChild(tdRevenue);
 
     // 5. Status Badge

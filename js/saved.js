@@ -44,8 +44,8 @@
       isoDate:   "2026-12-09T21:00:00",
       city:      "Los Angeles",
       genre:     "Psychedelic",
-      priceFrom: 5000,
-      currency:  "PKR",
+      priceFrom: 50,
+      currency:  "$",
       status:    "Get Tickets",
       image:     "../images/impala-banner.jpg",
       savedAt:   "2026-11-01T10:00:00"
@@ -60,8 +60,8 @@
       isoDate:   "2026-12-20T19:00:00",
       city:      "Port",
       genre:     "Electronic",
-      priceFrom: 6500,
-      currency:  "PKR",
+      priceFrom: 65,
+      currency:  "$",
       status:    "Get Tickets",
       image:     "../images/nbhd-banner.jpg",
       savedAt:   "2026-11-02T12:30:00"
@@ -76,8 +76,8 @@
       isoDate:   "2027-01-14T20:00:00",
       city:      null,
       genre:     "Indie",
-      priceFrom: 4800,
-      currency:  "PKR",
+      priceFrom: 48,
+      currency:  "$",
       status:    "Get Tickets",
       image:     "../images/strokes-banner.jpg",
       savedAt:   "2026-11-05T09:00:00"
@@ -92,8 +92,8 @@
       isoDate:   "2027-01-20T20:00:00",
       city:      "Miami",
       genre:     "Folk",
-      priceFrom: 4500,
-      currency:  "PKR",
+      priceFrom: 45,
+      currency:  "$",
       status:    "Get Tickets",
       image:     "../images/gracie-banner.jpg",
       savedAt:   "2026-11-08T16:45:00"
@@ -108,8 +108,8 @@
       isoDate:   "2027-02-13T20:00:00",
       city:      null,
       genre:     "Pop",
-      priceFrom: 5500,
-      currency:  "PKR",
+      priceFrom: 55,
+      currency:  "$",
       status:    "Get Tickets",
       image:     "../images/taylor-banner.jpg",
       savedAt:   "2026-11-10T11:00:00"
@@ -124,8 +124,8 @@
       isoDate:   "2027-02-28T19:00:00",
       city:      "Dubai",
       genre:     "Rock",
-      priceFrom: 7000,
-      currency:  "PKR",
+      priceFrom: 70,
+      currency:  "$",
       status:    "Get Tickets",
       image:     "../images/1975-banner.jpg",
       savedAt:   "2026-11-12T14:20:00"
@@ -208,10 +208,41 @@
      Data Initialization & Seeding
      ========================================================================= */
 
+  function formatUsd(amount) {
+    const safeAmount = Number.isFinite(Number(amount)) ? Number(amount) : 0;
+    return `$${safeAmount.toFixed(2)}`;
+  }
+
+  function normalizeSavedConcert(concert) {
+    if (!concert || typeof concert !== "object") {
+      return concert;
+    }
+    const rawCurrency = String(concert.currency || "").trim().toUpperCase();
+    const numericPrice = Number(concert.priceFrom || 0);
+    const isLegacyPkr =
+      rawCurrency === "PKR" ||
+      rawCurrency === "RS" ||
+      rawCurrency === "RS." ||
+      (numericPrice >= 500 && rawCurrency !== "$" && rawCurrency !== "USD");
+
+    if (isLegacyPkr) {
+      return Object.assign({}, concert, {
+        priceFrom: Math.round((numericPrice / 100) * 100) / 100,
+        currency: "$"
+      });
+    }
+
+    return Object.assign({}, concert, { currency: "$" });
+  }
+
   function loadSaved() {
     const stored = readJson(KEYS.SAVED, null);
     if (Array.isArray(stored) && stored.length > 0) {
-      savedConcerts = stored;
+      const normalized = stored.map(normalizeSavedConcert);
+      savedConcerts = normalized;
+      if (JSON.stringify(normalized) !== JSON.stringify(stored)) {
+        writeJson(KEYS.SAVED, savedConcerts);
+      }
     } else {
       savedConcerts = SAMPLE_SAVED.map(c => Object.assign({}, c));
       writeJson(KEYS.SAVED, savedConcerts);
@@ -339,7 +370,7 @@
           <div class="sonora-concert-card-footer">
             <div class="sonora-concert-price">
               <span>From</span>
-              <strong>${escapeHtml(concert.currency)} ${Number(concert.priceFrom).toLocaleString()}</strong>
+              <strong>${formatUsd(concert.priceFrom)}</strong>
             </div>
             <button
               type="button"
@@ -559,8 +590,8 @@
     if (qtyDisplay) qtyDisplay.textContent = "1";
 
     // Setup Tier prices based on concert starting price
-    const basePrice = concert.priceFrom || 5000;
-    const vipPrice = basePrice + 4000;
+    const basePrice = Number(concert.priceFrom) || 50;
+    const vipPrice = Math.round((basePrice + 40) * 100) / 100;
 
     const tierGeneralRadio = document.getElementById("tierGeneral");
     const tierVipRadio     = document.getElementById("tierVip");
@@ -577,10 +608,10 @@
       tierVipRadio.checked = false;
     }
     if (tierGeneralLabel) {
-      tierGeneralLabel.textContent = `From ${concert.currency} ${Number(basePrice).toLocaleString()}`;
+      tierGeneralLabel.textContent = `From ${formatUsd(basePrice)}`;
     }
     if (tierVipLabel) {
-      tierVipLabel.textContent = `From ${concert.currency} ${Number(vipPrice).toLocaleString()}`;
+      tierVipLabel.textContent = `From ${formatUsd(vipPrice)}`;
     }
     if (tierBaseTracker) {
       tierBaseTracker.dataset.price = basePrice;
@@ -592,7 +623,7 @@
       label.classList.toggle("is-selected", radio && radio.checked);
     });
 
-    updateModalTotal(basePrice, concert.currency);
+    updateModalTotal(basePrice);
 
     // Show modal
     const modalEl = document.getElementById("sonoraTicketModal");
@@ -613,16 +644,16 @@
 
     const tierBaseTracker = document.getElementById("modalTierBasePrice");
     const unitPrice = tierBaseTracker
-      ? (parseInt(tierBaseTracker.dataset.price, 10) || currentModalConcert.priceFrom)
+      ? (Number(tierBaseTracker.dataset.price) || currentModalConcert.priceFrom)
       : currentModalConcert.priceFrom;
 
-    updateModalTotal(unitPrice * qty, currentModalConcert.currency);
+    updateModalTotal(unitPrice * qty);
   }
 
-  function updateModalTotal(amount, currency) {
+  function updateModalTotal(amount) {
     const totalEl = document.getElementById("modalTotalPrice");
     if (totalEl) {
-      totalEl.textContent = `${currency} ${Number(amount).toLocaleString()}`;
+      totalEl.textContent = formatUsd(amount);
     }
   }
 
@@ -720,13 +751,13 @@
           label.classList.toggle("is-selected", r && r.checked);
         });
 
-        const selectedPrice = parseInt(radio.dataset.price, 10);
+        const selectedPrice = Number(radio.dataset.price);
         const tracker = document.getElementById("modalTierBasePrice");
         if (tracker) tracker.dataset.price = selectedPrice;
 
         const qtyDisplay = document.getElementById("modalQtyDisplay");
         const qty = parseInt(qtyDisplay ? qtyDisplay.textContent : "1", 10) || 1;
-        updateModalTotal(selectedPrice * qty, currentModalConcert ? currentModalConcert.currency : "PKR");
+        updateModalTotal(selectedPrice * qty);
       });
     });
 
@@ -740,7 +771,7 @@
         const qty = parseInt(qtyDisplay ? qtyDisplay.textContent : "1", 10) || 1;
         const tierBaseTracker = document.getElementById("modalTierBasePrice");
         const unitPrice = tierBaseTracker
-          ? parseInt(tierBaseTracker.dataset.price, 10)
+          ? Number(tierBaseTracker.dataset.price)
           : currentModalConcert.priceFrom;
 
         const selectedTierRadio = document.querySelector(".sonora-tier-option input[type='radio']:checked");
@@ -761,7 +792,7 @@
           seat:      tierType === "vip" ? "VIP Section · Row A" : "General Admission",
           quantity:  qty,
           priceEach: unitPrice,
-          currency:  currentModalConcert.currency || "PKR"
+          currency:  "$"
         };
 
         existingTickets.unshift(newTicket);

@@ -68,7 +68,7 @@
       id: "guarantee-refund",
       label: "Refund Policy",
       title: "Fair and Transparent Refund Policy",
-      body: "We believe ticket buyers deserve a fair refund window. Cancel 7 or more days before your concert and receive a 100% refund. Cancel 3–6 days before and receive 50%. Cancellations within 3 days of the event are non-refundable. Refunds are processed within 2 business days and reach your Jazz Cash, EasyPaisa, or bank account within 3–7 business days. Use the Refund Estimator on our Contact page to calculate your expected PKR refund before submitting a request.",
+      body: "We believe ticket buyers deserve a fair refund window. Cancel 7 or more days before your concert and receive a 100% refund. Cancel 3–6 days before and receive 50%. Cancellations within 3 days of the event are non-refundable. Refunds are processed within 2 business days and reach your card, digital wallet, PayPal, or bank account within 3–7 business days. Use the Refund Estimator on our Contact page to calculate your expected USD ($) refund before submitting a request.",
       /* Refresh / refund icon path */
       iconPath: "M4 4v5h.582m15.356 2A8.001 8.001 0 0 0 4.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 0 1-15.357-2m15.357 2H15"
     },
@@ -118,7 +118,7 @@
 
     if (prefersReduced) {
       /* Jump straight to the final value — no animation */
-      el.textContent = target.toLocaleString("en-PK");
+      el.textContent = target.toLocaleString("en-US");
       return;
     }
 
@@ -133,7 +133,7 @@
       /* Ease-out: fast at start, slows down at the end */
       var eased = 1 - Math.pow(1 - progress, 3);
       var current = Math.round(eased * target);
-      el.textContent = current.toLocaleString("en-PK");
+      el.textContent = current.toLocaleString("en-US");
 
       if (progress < 1) {
         requestAnimationFrame(step);
@@ -172,7 +172,7 @@
             '</div>' +
             /* Number — the JS animates this element's textContent */
             '<span class="about-stat-number" aria-label="' +
-              stat.target.toLocaleString("en-PK") + stat.suffix + ' ' + stat.label +
+              stat.target.toLocaleString("en-US") + stat.suffix + ' ' + stat.label +
             '">0</span>' +
             /* Suffix (e.g. "+") is a separate sibling so we can animate only the number */
             '<span class="about-stat-number" aria-hidden="true">' + stat.suffix + '</span>' +

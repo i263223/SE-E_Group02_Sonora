@@ -45,8 +45,8 @@
       city:      "Los Angeles",
       seat:      "General Admission",
       quantity:  2,
-      priceEach: 5000,
-      currency:  "PKR"
+      priceEach: 50,
+      currency:  "$"
     },
     /* ── Upcoming 2 ── */
     {
@@ -61,8 +61,8 @@
       city:      "Port",
       seat:      "VIP · Row B · Seat 12",
       quantity:  1,
-      priceEach: 12000,
-      currency:  "PKR"
+      priceEach: 120,
+      currency:  "$"
     },
     /* ── Past 1 ── */
     {
@@ -77,8 +77,8 @@
       city:      "New York",
       seat:      "General Admission",
       quantity:  1,
-      priceEach: 8900,
-      currency:  "PKR"
+      priceEach: 89,
+      currency:  "$"
     },
     /* ── Past 2 ── */
     {
@@ -93,8 +93,8 @@
       city:      "Chicago",
       seat:      "General Admission",
       quantity:  2,
-      priceEach: 6450,
-      currency:  "PKR"
+      priceEach: 64.5,
+      currency:  "$"
     },
     /* ── Past 3 ── */
     {
@@ -109,8 +109,8 @@
       city:      "Los Angeles",
       seat:      "VIP · Row A · Seat 4",
       quantity:  1,
-      priceEach: 9500,
-      currency:  "PKR"
+      priceEach: 95,
+      currency:  "$"
     }
   ];
 
@@ -138,8 +138,12 @@
       .replace(/'/g, "&#39;");
   }
 
-  function formatPrice(amount, currency) {
-    return `${currency} ${Number(amount).toLocaleString()}`;
+  function formatPrice(amount) {
+    const num = Number(amount || 0);
+    return `$${num.toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    })}`;
   }
 
   /* =========================================================================
@@ -239,10 +243,74 @@
      Load / Seed Tickets
      ========================================================================= */
 
+  function normalizeTicketRecord(ticket) {
+    if (!ticket || typeof ticket !== "object") {
+      return ticket;
+    }
+
+    // Handle checkout.js ticket payloads if present in sonora_tickets
+    if (ticket.concertTitle && !ticket.title) {
+      const qty = Number(ticket.quantity) > 0 ? Number(ticket.quantity) : 1;
+      const unitPrice =
+        Number(ticket.subtotal) > 0
+          ? Number(ticket.subtotal) / qty
+          : Number(ticket.gaUnitPrice) || 75;
+      const hasVip =
+        Array.isArray(ticket.seats) &&
+        ticket.seats.some((s) => String(s.section || "").toUpperCase().includes("VIP"));
+      const seatLabel = Array.isArray(ticket.seats) && ticket.seats.length > 0
+        ? ticket.seats.map((s) => `${s.section} ${s.seatId}`).join(", ")
+        : "General Admission";
+      const parsedDate = ticket.date ? new Date(ticket.date) : null;
+      const validDate = parsedDate && !Number.isNaN(parsedDate.getTime());
+
+      return {
+        id: ticket.id || `TKT-${Date.now().toString(36).toUpperCase()}`,
+        status: ticket.status === "past" ? "past" : "upcoming",
+        tier: hasVip ? "VIP" : "GA",
+        title: ticket.concertTitle,
+        artist: ticket.artistName || "Featured Artist",
+        dateLabel: validDate
+          ? parsedDate.toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short", year: "numeric" })
+          : "Date TBA",
+        timeLabel: validDate
+          ? parsedDate.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+          : "8:00 PM",
+        venue: ticket.venueLabel || "Sonora Arena",
+        city: "",
+        seat: seatLabel,
+        quantity: qty,
+        priceEach: Math.round(unitPrice * 100) / 100,
+        currency: "$"
+      };
+    }
+
+    const rawCurrency = String(ticket.currency || "").trim().toUpperCase();
+    const numericPrice = Number(ticket.priceEach || 0);
+    const isLegacyPkr =
+      rawCurrency === "PKR" ||
+      rawCurrency === "RS" ||
+      rawCurrency === "RS." ||
+      (numericPrice >= 500 && rawCurrency !== "$" && rawCurrency !== "USD");
+
+    if (isLegacyPkr) {
+      return Object.assign({}, ticket, {
+        priceEach: Math.round((numericPrice / 100) * 100) / 100,
+        currency: "$"
+      });
+    }
+
+    return Object.assign({}, ticket, { currency: "$" });
+  }
+
   function loadTickets() {
     const stored = readJson(KEYS.TICKETS, null);
     if (Array.isArray(stored) && stored.length > 0) {
-      tickets = stored;
+      const normalized = stored.map(normalizeTicketRecord);
+      tickets = normalized;
+      if (JSON.stringify(normalized) !== JSON.stringify(stored)) {
+        writeJson(KEYS.TICKETS, tickets);
+      }
     } else {
       tickets = SAMPLE_TICKETS.map(t => Object.assign({}, t));
       writeJson(KEYS.TICKETS, tickets);
@@ -355,10 +423,10 @@
             <div class="sonora-ticket-price-row">
               <span class="sonora-ticket-price-item">
                 <strong>${ticket.quantity} ticket${ticket.quantity > 1 ? "s" : ""}</strong>
-                · ${escHtml(ticket.currency)} ${Number(ticket.priceEach).toLocaleString()} each
+                · ${escHtml(formatPrice(ticket.priceEach))} each
               </span>
               <span class="sonora-ticket-price-item">
-                Total: <strong>${escHtml(ticket.currency)} ${Number(totalPrice).toLocaleString()}</strong>
+                Total: <strong>${escHtml(formatPrice(totalPrice))}</strong>
               </span>
             </div>
 
@@ -544,10 +612,10 @@
         <div class="sonora-pdf-row"><span class="sonora-pdf-label">Seat / Area</span><span class="sonora-pdf-value">${escHtml(ticket.seat)}</span></div>
         <div class="sonora-pdf-row"><span class="sonora-pdf-label">Tier</span><span class="sonora-pdf-value">${ticket.tier === "VIP" ? "VIP" : "General Admission"}</span></div>
         <div class="sonora-pdf-row"><span class="sonora-pdf-label">Qty</span><span class="sonora-pdf-value">${ticket.quantity} ticket${ticket.quantity > 1 ? "s" : ""}</span></div>
-        <div class="sonora-pdf-row"><span class="sonora-pdf-label">Price each</span><span class="sonora-pdf-value">${escHtml(ticket.currency)} ${Number(ticket.priceEach).toLocaleString()}</span></div>
+        <div class="sonora-pdf-row"><span class="sonora-pdf-label">Price each</span><span class="sonora-pdf-value">${escHtml(formatPrice(ticket.priceEach))}</span></div>
         <div class="sonora-pdf-row" style="font-size:0.95rem;padding-top:0.65rem;border-top:1px solid var(--sonora-border);">
           <span class="sonora-pdf-label" style="color:var(--sonora-text-primary);font-weight:700;">Total Paid</span>
-          <span class="sonora-pdf-value" style="color:var(--sonora-accent);">${escHtml(ticket.currency)} ${Number(totalPrice).toLocaleString()}</span>
+          <span class="sonora-pdf-value" style="color:var(--sonora-accent);">${escHtml(formatPrice(totalPrice))}</span>
         </div>
       </div>
       <p class="small text-muted-sonora mt-3 text-center mb-0">Present this QR code at the venue gate. Each code is valid for one entry only.</p>

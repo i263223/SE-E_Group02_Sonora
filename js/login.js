@@ -453,10 +453,17 @@
     function completeAuthentication(userPayload, successBannerEl, messageText, submitBtn) {
       writeJsonStorage(USER_STORAGE_KEY, userPayload);
 
+      if (window.SONORA_UI && typeof window.SONORA_UI.migrateGlobalTickets === "function") {
+        window.SONORA_UI.migrateGlobalTickets();
+      }
       if (window.SONORA_UI && typeof window.SONORA_UI.refreshAuth === "function") {
         window.SONORA_UI.refreshAuth();
       }
-      if (window.SONORA_UI && typeof window.SONORA_UI.refreshBadges === "function") {
+      if (window.SONORA_UI && typeof window.SONORA_UI.updateTicketBadge === "function") {
+        window.SONORA_UI.updateTicketBadge();
+      } else if (typeof updateTicketBadge === "function") {
+        updateTicketBadge();
+      } else if (window.SONORA_UI && typeof window.SONORA_UI.refreshBadges === "function") {
         window.SONORA_UI.refreshBadges();
       }
 
@@ -660,10 +667,17 @@
           window.clearTimeout(redirectTimerId);
         }
         window.localStorage.removeItem(USER_STORAGE_KEY);
+        window.localStorage.removeItem("currentUser");
+        window.localStorage.removeItem("isLoggedIn");
+        window.localStorage.removeItem("user");
         if (window.SONORA_UI && typeof window.SONORA_UI.refreshAuth === "function") {
           window.SONORA_UI.refreshAuth();
         }
-        if (window.SONORA_UI && typeof window.SONORA_UI.refreshBadges === "function") {
+        if (window.SONORA_UI && typeof window.SONORA_UI.updateTicketBadge === "function") {
+          window.SONORA_UI.updateTicketBadge();
+        } else if (typeof updateTicketBadge === "function") {
+          updateTicketBadge();
+        } else if (window.SONORA_UI && typeof window.SONORA_UI.refreshBadges === "function") {
           window.SONORA_UI.refreshBadges();
         }
         resetFormValidation(signInForm, signInBanner, signInSuccess);

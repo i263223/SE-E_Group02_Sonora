@@ -10,9 +10,14 @@
   const KEYS = {
     USER:         "sonora_user",
     SAVED:        "sonora_saved",
-    TICKETS:      "sonora_tickets",
     SAVED_EVENTS: "savedEvents"
   };
+
+  function resolveTicketsKey() {
+    return (window.SONORA_UI && typeof window.SONORA_UI.getTicketsKey === "function")
+      ? window.SONORA_UI.getTicketsKey()
+      : (typeof getTicketsKey === "function" ? getTicketsKey() : null);
+  }
 
   let savedConcerts = [];
   let activeFilter  = "all";
@@ -668,8 +673,18 @@
 
     btn.addEventListener("click", () => {
       window.localStorage.removeItem(KEYS.USER);
+      window.localStorage.removeItem("currentUser");
+      window.localStorage.removeItem("isLoggedIn");
+      window.localStorage.removeItem("user");
       if (window.SONORA_UI && typeof window.SONORA_UI.refreshAuth === "function") {
         window.SONORA_UI.refreshAuth();
+      }
+      if (window.SONORA_UI && typeof window.SONORA_UI.updateTicketBadge === "function") {
+        window.SONORA_UI.updateTicketBadge();
+      } else if (typeof updateTicketBadge === "function") {
+        updateTicketBadge();
+      } else if (window.SONORA_UI && typeof window.SONORA_UI.refreshBadges === "function") {
+        window.SONORA_UI.refreshBadges();
       }
       window.location.href = "login.html";
     });
@@ -723,7 +738,8 @@
         const selectedTierRadio = document.querySelector(".sonora-tier-option input[type='radio']:checked");
         const tierType = selectedTierRadio ? selectedTierRadio.value : "general";
 
-        const existingTickets = readJson(KEYS.TICKETS, []);
+        const ticketsKey = resolveTicketsKey();
+        const existingTickets = ticketsKey ? readJson(ticketsKey, []) : [];
         const newTicket = {
           id:        `TKT-${Math.random().toString(36).substring(2, 6).toUpperCase()}-2026`,
           status:    "upcoming",
@@ -741,9 +757,15 @@
         };
 
         existingTickets.unshift(newTicket);
-        writeJson(KEYS.TICKETS, existingTickets);
+        if (ticketsKey) {
+          writeJson(ticketsKey, existingTickets);
+        }
 
-        if (window.SONORA_UI && typeof window.SONORA_UI.refreshBadges === "function") {
+        if (window.SONORA_UI && typeof window.SONORA_UI.updateTicketBadge === "function") {
+          window.SONORA_UI.updateTicketBadge();
+        } else if (typeof updateTicketBadge === "function") {
+          updateTicketBadge();
+        } else if (window.SONORA_UI && typeof window.SONORA_UI.refreshBadges === "function") {
           window.SONORA_UI.refreshBadges();
         }
 
